@@ -21,6 +21,9 @@ test('printed OCR review, prescription revision and stop preserve history', asyn
   await page.getByLabel('Consent / authority statement').fill('I consent to this synthetic browser-test profile.');
   await page.getByRole('checkbox', { name: 'I confirm this consent statement' }).check();
   await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+  // Patient selection remounts MedicineView; do not fill the old catalogue form.
+  await expect(page.getByRole('heading', { name: 'Medicine Demo’s care circle', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save reported allergies', exact: true })).toBeEnabled();
   await page.getByLabel('CSV content').fill(readFileSync(path.join(backend, 'data/medicines-demo.csv'), 'utf8'));
   await page.getByRole('button', { name: 'Validate and import CSV' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Imported' })).toBeVisible();
