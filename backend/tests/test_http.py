@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -5,15 +6,23 @@ from pydantic import BaseModel
 from app.main import app
 
 
-def test_liveness_does_not_claim_feature_readiness():
+def test_liveness_and_adherence_routes_are_registered():
     with TestClient(app) as client:
         response = client.get("/api/v1/health")
         assert response.status_code == 200
         assert response.json()["stage"] == "sandip-sprint-1"
+
         paths = client.get("/api/openapi.json").json()["paths"]
-        assert '/api/v1/auth/login' in paths
-        assert '/api/v1/patients/{patient_id}/circle' in paths
-        assert not any('/doses' in path for path in paths)
+
+        assert "/api/v1/auth/login" in paths
+        assert "/api/v1/patients/{patient_id}/circle" in paths
+
+        # CC-07 medicine dose routes
+        assert "/api/v1/patients/{patient_id}/doses" in paths
+        assert (
+            "/api/v1/patients/{patient_id}/doses/{dose_event_id}/adherence"
+            in paths
+        )
 
 
 def test_missing_routes_have_shared_error_envelope():
@@ -35,7 +44,11 @@ def test_validation_error_omits_sensitive_raw_input():
         return payload
 
     with TestClient(test_app) as client:
-        response = client.post("/validate", json={"number": "private-health-data"})
+        response = client.post(
+            "/validate",
+            json={"number": "private-health-data"},
+        )
+
         assert response.status_code == 422
         assert "private-health-data" not in response.text
         assert response.json()["error"]["details"][0]["field"] == "body.number"
