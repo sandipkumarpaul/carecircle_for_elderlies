@@ -12,7 +12,8 @@ Whole-team Sprint 1 plus Sandip and Tanjila Sprint 2, 10 November 2026. See [val
 | Sandip CC-18 | Scoped alert feed, read/acknowledge/resolve, pending-delivery cancellation, personal quiet-hour preferences and delivery gate |
 | Tanjila CC-02 | Printed-English image recognition, editable persisted drafts and reviewed catalogue suggestions; explicit manual dose entry |
 | Tanjila CC-05 | Immutable revision/stop history, atomic future-dose regeneration and authorized in-app change alerts |
-| Schema | One additive chain ending at 0006_tanjila |
+| Tanjila CC-13 | Symptom diary with timestamped severity history, configurable temporal association to medicine starts/dose revisions, explicit possible-side-effect flag (not a diagnosis) and scoped access |
+| Schema | One additive chain ending at 0008_tanjila |
 | Existing medicine records | Preserved; manual or daily refresh generates future doses without replaying elapsed times |
 | Remaining 12 features | Later increments; reminders, adherence actions and the other unimplemented features remain later work |
 
@@ -21,3 +22,5 @@ Daily extension requires an operator to schedule `python -m app.refresh_schedule
 See [Sandip Sprint 2](sandip-sprint-2.md). Quiet hours defer future noncritical email delivery, but this increment does not implement SMTP or escalation workers.
 
 See [Tanjila Sprint 2](tanjila-sprint-2.md). Handwriting, Bengali OCR, clinical accuracy and email delivery are not claimed.
+
+See [Tanjila Sprint 3](tanjila-sprint-3.md). Symptom associations are temporal prompts for discussion with a clinician, not diagnoses.

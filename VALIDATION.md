@@ -1,3 +1,20 @@
+# Tanjila Sprint 3 on main — 17 December 2026
+
+Prepared on main at 198407b (after Saif's CC-14). No GitHub upload was performed. This increment adds CC-13 symptom diary and migration 0008_tanjila; earlier features remain included.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4.13 | **206 passed**, no skips; includes 21 Tanjila Sprint 3 cases |
+| Full browser suite, Microsoft Edge | **8 passed**, including the new symptom diary workflow |
+| TypeScript / Vite production build | Passed |
+| 0008_tanjila downgrade to 0007_saif_appointments and re-upgrade | Passed; symptom tables removed and recreated |
+| Alembic model/schema comparison | No differences; single head 0008_tanjila |
+| Documentation links / feature ownership | Passed |
+
+Tests used only the guarded carecircle_test database. OCR tests used a local Tesseract runtime through `TESSERACT_CMD`. Existing non-failing TestClient/httpx deprecation and Vite bundle-size advisories remain. The hosted GitHub Actions result must be checked after Tanjila pushes.
+
+---
+
 # Tanjila Sprint 2 on the combined team project — 10 November 2026
 
 Prepared from the verified 20b80a3 Sandip Sprint 2 source copy. No GitHub upload was performed. This increment adds CC-02 and CC-05; earlier features remain included.

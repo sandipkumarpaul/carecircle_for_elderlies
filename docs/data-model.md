@@ -29,7 +29,8 @@ Permission scopes: `medicines:read/write`, `adherence:read/write`, `vitals:read/
 | prescriptions | patient_id, document_id?, created_by; logical root across revisions |
 | prescription_versions | prescription_id, patient_id, version_number, status draft/confirmed/superseded, effective_from, effective_until?, confirmed_by?, confirmed_at?; UNIQUE(prescription_id,version_number); confirmed versions immutable |
 | prescription_items | prescription_version_id, patient_id, medicine_id, quantity_per_dose, unit, start_date, end_date?, schedule_kind fixed_times/as_needed, times_local JSON, timezone, meal_relation none/before_meal/after_meal, instructions?; immutable when confirmed |
-| symptoms | patient_id, recorded_by, occurred_at, description, severity mild/moderate/severe, related_item_id?, possible_side_effect bool; association is not diagnosis |
+| symptoms | patient_id, recorded_by, occurred_at, description, severity mild/moderate/severe, notes?, related_item_id?, possible_side_effect bool, association_flagged_by?, association_flagged_at?; association is not diagnosis |
+| symptom_settings | patient_id UNIQUE, association_window_days 1–90 (default 14), updated_by |
 
 Interpret `1+0+1` only in an editable input adapter: propose morning/evening slots, require explicit local times before confirmation. Do not schedule by parsing this text in the worker. `as_needed` has no automatic scheduled dose events or fixed adherence denominator. Allergy data is patient-scoped; CC-04 checks curated generic/allergen mappings with provenance, never assumes the reference set is complete.
 

@@ -3,6 +3,7 @@ from app.models.medicines import Medicine, InteractionRule, Prescription, Prescr
 from app.models.vitals import Vital, VitalThreshold
 from app.models.doses import DoseEvent
 from app.models.appointments import Appointment
+from app.models.symptoms import Symptom, SymptomSettings
 
 
 __all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent']
