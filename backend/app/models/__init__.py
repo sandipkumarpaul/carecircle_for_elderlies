@@ -4,6 +4,7 @@ from app.models.vitals import Vital, VitalThreshold
 from app.models.doses import DoseEvent
 from app.models.appointments import Appointment
 from app.models.symptoms import Symptom, SymptomSettings
+from app.models.emergency import EmergencyProfile, EmergencyContact, SosEvent, SosContactEmail
 
 
 __all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent']

@@ -1,6 +1,6 @@
 # Current implementation status
 
-Whole-team Sprint 1 plus Sandip and Tanjila Sprint 2, 10 November 2026. See [validation](../VALIDATION.md) for local checks. This prepared folder has not been pushed to GitHub.
+Whole-team Sprint 1, Sandip and Tanjila Sprint 2, Saif's CC-14, and Tanjila and Sandip Sprint 3, 17 December 2026. See [validation](../VALIDATION.md) for local checks. This prepared folder has not been pushed to GitHub.
 
 | Feature | Status |
 |---|---|
@@ -13,9 +13,10 @@ Whole-team Sprint 1 plus Sandip and Tanjila Sprint 2, 10 November 2026. See [val
 | Tanjila CC-02 | Printed-English image recognition, editable persisted drafts and reviewed catalogue suggestions; explicit manual dose entry |
 | Tanjila CC-05 | Immutable revision/stop history, atomic future-dose regeneration and authorized in-app change alerts |
 | Tanjila CC-13 | Symptom diary with timestamped severity history, configurable temporal association to medicine starts/dose revisions, explicit possible-side-effect flag (not a diagnosis) and scoped access |
-| Schema | One additive chain ending at 0008_tanjila |
+| Sandip CC-16 | One-press SOS with frozen health snapshot, optional consented location, critical alert that bypasses quiet hours, emergency contacts emailed if unacknowledged, and no emergency-dispatch claim |
+| Schema | One additive chain ending at 0009_sandip |
 | Existing medicine records | Preserved; manual or daily refresh generates future doses without replaying elapsed times |
-| Remaining 12 features | Later increments; reminders, adherence actions and the other unimplemented features remain later work |
+| Remaining 9 features | Later increments; reminders, adherence actions and the other unimplemented features remain later work |
 
 Daily extension requires an operator to schedule `python -m app.refresh_schedules`; the UI also supports manual refresh. No reminder delivery or automatic scheduler installation is included. Medicine fixtures are fictional teaching data. Course records, SRS and individual contribution confirmation remain the team's responsibility.
 
@@ -24,3 +25,5 @@ See [Sandip Sprint 2](sandip-sprint-2.md). Quiet hours defer future noncritical 
 See [Tanjila Sprint 2](tanjila-sprint-2.md). Handwriting, Bengali OCR, clinical accuracy and email delivery are not claimed.
 
 See [Tanjila Sprint 3](tanjila-sprint-3.md). Symptom associations are temporal prompts for discussion with a clinician, not diagnoses.
+
+See [Sandip Sprint 3](sandip-sprint-3.md). SOS emails are sent by the operator command `python -m app.dispatch_sos` (file outbox by default, SMTP optional). CareCircle does not contact ambulance or emergency services.

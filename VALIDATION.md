@@ -1,3 +1,21 @@
+# Sandip Sprint 3 on main — 17 December 2026
+
+Prepared on main at 98546ad (after Tanjila's CC-13). No GitHub upload was performed. This increment adds CC-16 SOS and health card and migration 0009_sandip; earlier features remain included.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4.13 | **237 passed**, no skips; includes 31 Sandip Sprint 3 cases |
+| Full browser suite, Microsoft Edge | **9 passed**, including the new SOS workflow with a browser location |
+| TypeScript / Vite production build | Passed |
+| 0009_sandip downgrade to 0008_tanjila and re-upgrade | Passed; SOS and emergency tables removed and recreated |
+| Alembic model/schema comparison | No differences; single head 0009_sandip |
+| `python -m app.dispatch_sos` against the test database | Ran and exited cleanly |
+| Documentation links / feature ownership | Passed |
+
+Tests used only the guarded carecircle_test database. OCR tests used a local Tesseract runtime through `TESSERACT_CMD`. Email tests use a capturing sender and a temporary file outbox; no real email was sent. During the first browser runs, Tanjila's symptom test failed intermittently because two entries saved in the same minute had no stable newest-first order; history now breaks that tie by the time each entry was recorded (`services/symptoms.py`, one line), and the test then passed in every run. Existing non-failing TestClient/httpx deprecation and Vite bundle-size advisories remain. The hosted GitHub Actions result must be checked after Sandip pushes.
+
+---
+
 # Tanjila Sprint 3 on main — 17 December 2026
 
 Prepared on main at 198407b (after Saif's CC-14). No GitHub upload was performed. This increment adds CC-13 symptom diary and migration 0008_tanjila; earlier features remain included.

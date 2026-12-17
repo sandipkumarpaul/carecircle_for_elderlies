@@ -163,7 +163,7 @@ def history(session, patient_id, severity, start, end, offset, limit):
     if end:
         query = query.where(Symptom.occurred_at <= end)
     total = session.scalar(select(func.count()).select_from(query.subquery()))
-    rows = session.scalars(query.order_by(Symptom.occurred_at.desc(), Symptom.id).offset(offset).limit(limit)).all()
+    rows = session.scalars(query.order_by(Symptom.occurred_at.desc(), Symptom.created_at.desc(), Symptom.id).offset(offset).limit(limit)).all()
     return rows, total
 
 

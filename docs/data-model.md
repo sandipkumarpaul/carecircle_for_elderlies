@@ -56,7 +56,10 @@ Snooze is an action, not a terminal dose status. Missed is set by the worker aft
 | alert_recipients | alert_id, user_id, read_at?, muted_until?; UNIQUE(alert_id,user_id); membership rechecked on delivery/read |
 | member_preferences | patient_id, user_id, timezone, quiet_start?, quiet_end?; UNIQUE(patient_id,user_id) |
 | family_tasks | patient_id, title, due_at?, assignee_id?, status open/claimed/done/cancelled, created_by; claiming locks row |
-| sos_events | patient_id, triggered_by, location_lat?, location_lon?, location_consent, health_snapshot JSON, emergency_contact?, occurred_at; location omitted if consent denied |
+| sos_events | patient_id, triggered_by, triggered_at, client_key (UNIQUE with patient_id), health_snapshot JSON, location_consent, latitude?, longitude?, accuracy_m?, alert_id; location omitted if consent denied (implemented in 0009_sandip) |
+| emergency_profiles | patient_id UNIQUE, blood_group?, conditions?, share_card_with_contacts, escalation_minutes (1–60, default 5), updated_by (0009_sandip) |
+| emergency_contacts | patient_id, name, email, relationship, consent_confirmed_at, added_by, removed_at?; at most 3 active (0009_sandip) |
+| sos_contact_emails | patient_id, sos_event_id, contact_id, email, due_at, status pending/sent/cancelled/failed, attempts, sent_at?, last_error?; UNIQUE(sos_event_id, contact_id) (0009_sandip) |
 | privacy_requests | patient_id, requested_by, kind export/erasure, status pending/processing/completed/failed, completed_at?; downloads private/expiring |
 
 ## Insights and visits (Saif)

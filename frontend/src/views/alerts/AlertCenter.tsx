@@ -51,6 +51,7 @@ export function AlertCenter({ patient }: { patient: Patient | null }) {
       {entry.resolved_at && <Typography variant="body2">Resolved {new Date(entry.resolved_at).toLocaleString()}</Typography>}
       <Stack direction="row" flexWrap="wrap" gap={1}>
         {entry.source_type === 'vital' && <Button href="#vitals-panel">Review vitals</Button>}
+        {entry.source_type === 'sos_event' && <Button href="#sos-panel">Open SOS details</Button>}
         {!entry.read_at && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/read`, { method: 'POST' }); await load(feed.offset); })}>Mark read</Button>}
         {canWrite && entry.status === 'open' && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/acknowledge`, { method: 'POST' }); await load(feed.offset); setNotice('Alert acknowledged. Pending escalation deliveries cancelled.'); })}>Acknowledge alert</Button>}
         {canWrite && entry.status !== 'resolved' && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/resolve`, { method: 'POST' }); await load(feed.offset); setNotice('Alert resolved.'); })}>Resolve alert</Button>}
@@ -58,7 +59,7 @@ export function AlertCenter({ patient }: { patient: Patient | null }) {
     </Box>)}
     <Stack direction="row"><Button disabled={busy || !feed.offset} onClick={() => void act(() => load(Math.max(0, feed.offset - 20)))}>Previous alerts</Button><Button disabled={busy || feed.offset + 20 >= feed.total} onClick={() => void act(() => load(feed.offset + 20))}>Next alerts</Button></Stack>
     <Typography component="h3" variant="h6">Your email quiet hours for this patient</Typography>
-    <Typography variant="body2">Noncritical email deliveries wait until quiet hours end. Critical alerts bypass quiet hours, and in-app alerts remain visible. Email sending is not connected yet.</Typography>
+    <Typography variant="body2">Noncritical email deliveries wait until quiet hours end. Critical alerts such as SOS bypass quiet hours, and in-app alerts remain visible. Only SOS emails are sent in this version.</Typography>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
       <TextField label="Quiet-hours timezone" value={prefs.timezone} onChange={e => setPrefs({ ...prefs, timezone: e.target.value })} />
       <TextField label="Quiet hours start" type="time" value={prefs.quiet_start ?? ''} slotProps={{ inputLabel: { shrink: true } }} onChange={e => setPrefs({ ...prefs, quiet_start: e.target.value || null })} />

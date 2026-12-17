@@ -6,6 +6,7 @@ from app.models.identity import AlertPreference
 from app.services.access import permissions
 from app.services.alerts import SOURCE_SCOPE
 from app.services.circle import audit
+from app.services.emergency import cancel_contact_emails
 from app.schemas.contracts import Scope
 
 
@@ -66,6 +67,9 @@ def change(db, user, patient, alert_id, action, now):
         recipients = select(AlertRecipient.id).where(AlertRecipient.alert_id == alert.id)
         db.execute(update(Delivery).where(Delivery.alert_recipient_id.in_(recipients),
             Delivery.status == 'pending').values(status='cancelled'))
+        if alert.type == 'sos':
+            # CC-16: someone is handling the SOS, so emergency contacts are no longer emailed.
+            cancel_contact_emails(db, alert)
     db.flush()
     return view(alert, recipient)
 

@@ -11,6 +11,7 @@ import { VitalsView } from './views/vitals/VitalsView';
 import { AppointmentView } from './views/appointments/AppointmentView';
 import { SymptomDiary } from './views/symptoms/SymptomDiary';
 import { AlertCenter } from './views/alerts/AlertCenter';
+import { EmergencyPanel } from './views/emergency/EmergencyPanel';
 const initialInvite = new URLSearchParams(location.hash.slice(1)).get('invite') ?? '';
 
 export default function App() {
@@ -50,11 +51,12 @@ export default function App() {
       {page.total > 20 && <Stack direction="row" spacing={2}><Button disabled={!page.offset} onClick={() => loadPatients(page.offset - 20)}>Previous</Button><Typography>{page.offset + 1}–{Math.min(page.offset + 20, page.total)} of {page.total}</Typography><Button disabled={page.offset + 20 >= page.total} onClick={() => loadPatients(page.offset + 20)}>Next</Button></Stack>}
       <AcceptInvite initialToken={initialInvite} onAccepted={p => { setNotice(`You joined ${p.display_name}’s care circle.`); void loadPatients(0, p.id); }} />
     </Stack>}
+    {user && <Box id="sos-panel" sx={{ mt: 4 }}><EmergencyPanel key={`sos-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box sx={{ mt: 4 }}><MedicineView key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} user={user} patient={selected} /></Box>}
     {user && <Box sx={{ mt: 4 }}><AlertCenter key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="vitals-panel" sx={{ mt: 4 }}><VitalsView key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box sx={{ mt: 4 }}><AppointmentView key={`appt-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="symptoms-panel" sx={{ mt: 4 }}><SymptomDiary key={`symptoms-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 6 }}>CSE470 · Team Sprint 1 + Sandip and Tanjila Sprint 2 · Care circles, prescriptions, doses, vitals and alerts.</Typography>
+    <Typography variant="body2" color="text.secondary" sx={{ mt: 6 }}>CSE470 · Team Sprints 1–3 · Care circles, SOS, prescriptions, doses, vitals, alerts, appointments and symptoms.</Typography>
   </Container>{createOpen && <PatientForm onClose={() => setCreateOpen(false)} onCreated={p => { setCreateOpen(false); setNotice('Patient profile created with consent.'); void loadPatients(0, p.id); }} />}</>;
 }

@@ -15,18 +15,17 @@ from app.services.schedules import local_time_to_utc
 SOURCE_SCOPE = {'dose_event': Scope.ADHERENCE_READ, 'vital': Scope.VITALS_READ,
                 'stock': Scope.MEDICINES_READ, 'checkin': Scope.ADHERENCE_READ,
                 'prescription_version': Scope.MEDICINES_READ, 'symptom': Scope.SYMPTOMS_READ,
-                'risk_prediction': Scope.ADHERENCE_READ, 'task': Scope.TASKS_READ}
+                'risk_prediction': Scope.ADHERENCE_READ, 'task': Scope.TASKS_READ,
+                'sos_event': Scope.ALERTS_READ}
 TYPE_SOURCE = {'missed_dose': 'dose_event', 'vital_threshold': 'vital', 'vital_trend': 'vital',
                'low_stock': 'stock', 'stock_reconciliation': 'stock', 'checkin_missed': 'checkin',
                'prescription_changed': 'prescription_version', 'possible_side_effect': 'symptom',
-               'adherence_risk': 'risk_prediction', 'task_due': 'task'}
+               'adherence_risk': 'risk_prediction', 'task_due': 'task', 'sos': 'sos_event'}
 
 
 class AlertService:
     """Internal trusted service. Caller must validate source ownership before invoking."""
     def raise_alert(self, session, command, now):
-        if command.type == 'sos':
-            raise HTTPException(409, 'SOS consent and emergency delivery belong to CC-16 and are not implemented yet')
         if TYPE_SOURCE.get(command.type) != command.source_type:
             raise HTTPException(422, 'Alert type and source do not match')
         patient = locked_patient(session, command.patient_id)
