@@ -14,6 +14,7 @@ from app.controllers.ocr import router as ocr_router
 from app.controllers.appointments import router as appointments_router
 from app.controllers.symptoms import router as symptoms_router
 from app.controllers.emergency import router as emergency_router
+from app.controllers.adherence import router as adherence_router
 
 app = FastAPI(title="CareCircle API", version="0.1.0", docs_url="/api/docs",
               redoc_url=None, openapi_url="/api/openapi.json")
@@ -28,6 +29,7 @@ app.include_router(ocr_router)
 app.include_router(appointments_router)
 app.include_router(symptoms_router)
 app.include_router(emergency_router)
+app.include_router(adherence_router)
 
 
 @app.middleware('http')

@@ -3,6 +3,7 @@ import { Alert, Box, Button, Checkbox, Divider, FormControlLabel, MenuItem, Pape
 import { api } from '../../lib/api';
 import { Page, Patient, User } from '../../lib/types';
 import { DoseSchedule } from './DoseSchedule';
+import { DueDoses } from './DueDoses';
 import { PrescriptionHistory, Version } from './PrescriptionHistory';
 import { PrescriptionOCR } from './PrescriptionOCR';
 
@@ -70,7 +71,7 @@ export function MedicineView({ patient, user }: { patient: Patient | null; user:
   }
   return <Stack spacing={3}>
     <Typography variant="h5" component="h2">Medicine reference & review</Typography>
-    <Alert severity="info">The included catalogue is synthetic teaching data. Checks cover only recorded rules and exact generic-name allergies. No warnings does not establish safety. Saving a record does not create dose reminders yet.</Alert>
+    <Alert severity="info">The included catalogue is synthetic teaching data. Checks cover only recorded rules and exact generic-name allergies. No warnings does not establish safety. Confirming a record schedules its doses, and due doses appear under Due now with Taken, Skip and Snooze.</Alert>
     {error && <Alert severity="error" onClose={() => setError('')}>{error}</Alert>}{notice && <Alert severity="success">{notice}</Alert>}
     {canRead && <Paper variant="outlined" sx={{ p: 3 }}><PrescriptionOCR patientId={patient!.id} canWrite={canWrite} onChoose={(medicine, id) => { setChosen(medicine); setOcrDraftId(id); setItemTimezone(patient!.timezone); invalidate(); document.getElementById('medicine-proposal')?.scrollIntoView({ behavior: 'smooth' }); }} /></Paper>}
     <Paper variant="outlined" sx={{ p: 3 }}><Stack spacing={2}>
@@ -96,6 +97,7 @@ export function MedicineView({ patient, user }: { patient: Patient | null; user:
       <Typography variant="h6">{patient?.display_name} · Recorded medicines</Typography>
       <Button disabled={busy} onClick={() => void act(async () => { await loadPatient(); invalidate(); })}>Refresh medicine records</Button>
       {saved.length ? saved.map(s => <Box key={s.id}><Typography fontWeight={600}>{s.medicine.brand_name} · {s.quantity_per_dose} {s.unit}</Typography><Typography variant="body2">{s.start_date} to {s.end_date ?? 'no end date'} · {s.schedule_kind === 'as_needed' ? 'As needed' : s.times_local.join(', ')} · {s.timezone}</Typography><Typography variant="caption">{s.schedule_status === 'generated' ? 'Schedule generated; refresh to extend it' : 'Schedule not generated; use Refresh dose schedule'}</Typography></Box>) : <Typography>No current or upcoming medicine records.</Typography>}
+      {patient!.scopes.some(s => s === 'adherence:read' || s === 'adherence:write') && <><Divider /><DueDoses patientId={patient!.id} canAnswer={!!patient?.scopes.includes('adherence:write')} refreshKey={saved} /></>}
       <Divider /><DoseSchedule patientId={patient!.id} canWrite={canWrite} records={saved} />
       <Divider /><PrescriptionHistory patientId={patient!.id} canWrite={canWrite} records={saved} onRevise={beginRevision} onChanged={async () => { invalidate(); setReplacing(null); setDraft([]); await loadPatient(); }} />
       <Divider /><Typography variant="h6">Reported generic allergies</Typography>

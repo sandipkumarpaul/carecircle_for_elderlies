@@ -21,7 +21,7 @@ export function DoseSchedule({ patientId, canWrite, records }: { patientId: stri
   React.useEffect(() => { void load(); }, [patientId, records]);
   return <Stack spacing={2}>
     <Typography component="h3" variant="h6">Upcoming doses</Typography>
-    <Typography variant="body2">Times use each medicine record’s timezone. The schedule covers today and the next 13 days when generated. As-needed medicines have no automatic doses. No reminders are sent yet.</Typography>
+    <Typography variant="body2">Times use each medicine record’s timezone. The schedule covers today and the next 13 days when generated. As-needed medicines have no automatic doses. When a dose is due it shows under Due now as an in-app reminder.</Typography>
     {error && <Alert severity="error">{error}</Alert>}
     {canWrite && <Button disabled={busy} onClick={() => void load(0, true)}>Refresh dose schedule</Button>}
     {data.items.map(d => <Box key={d.id} data-testid="scheduled-dose">
