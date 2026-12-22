@@ -9,6 +9,7 @@ import { CircleView } from './views/circle/CircleView';
 import { MedicineView } from './views/medicines/MedicineView';
 import { VitalsView } from './views/vitals/VitalsView';
 import { AppointmentView } from './views/appointments/AppointmentView';
+import { AdherenceView } from './views/analytics/AdherenceView';
 import { SymptomDiary } from './views/symptoms/SymptomDiary';
 import { AlertCenter } from './views/alerts/AlertCenter';
 import { EmergencyPanel } from './views/emergency/EmergencyPanel';
@@ -56,6 +57,7 @@ export default function App() {
     {user && <Box sx={{ mt: 4 }}><AlertCenter key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="vitals-panel" sx={{ mt: 4 }}><VitalsView key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box sx={{ mt: 4 }}><AppointmentView key={`appt-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
+    {user && <Box id="adherence-panel" sx={{ mt: 4 }}><AdherenceView key={`adherence-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="symptoms-panel" sx={{ mt: 4 }}><SymptomDiary key={`symptoms-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     <Typography variant="body2" color="text.secondary" sx={{ mt: 6 }}>CSE470 · Team Sprints 1–3 · Care circles, SOS, prescriptions, doses, vitals, alerts, appointments and symptoms.</Typography>
   </Container>{createOpen && <PatientForm onClose={() => setCreateOpen(false)} onCreated={p => { setCreateOpen(false); setNotice('Patient profile created with consent.'); void loadPatients(0, p.id); }} />}</>;
