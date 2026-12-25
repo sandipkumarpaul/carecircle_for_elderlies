@@ -1,16 +1,16 @@
-
-from datetime import datetime, time, timedelta, timezone
+﻿
 from uuid import UUID
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.models import Alert, AlertRecipient, Delivery, Membership
-from app.models.identity import AlertPreference, utcnow
 from app.schemas.contracts import Scope
 from app.services.access import permissions
 from app.services.circle import locked_patient
+from app.models.identity import AlertPreference, utcnow
 from app.services.schedules import local_time_to_utc
 
 
@@ -42,21 +42,11 @@ TYPE_SOURCE = {
 
 
 class AlertService:
-    """Internal trusted service. Caller must validate source ownership."""
+    """Internal trusted service. Caller must validate source ownership before invoking."""
 
     def raise_alert(self, session, command, now):
-        if command.type == "sos":
-            raise HTTPException(
-                409,
-                "SOS consent and emergency delivery belong to CC-16 "
-                "and are not implemented yet",
-            )
-
         if TYPE_SOURCE.get(command.type) != command.source_type:
-            raise HTTPException(
-                422,
-                "Alert type and source do not match",
-            )
+            raise HTTPException(422, "Alert type and source do not match")
 
         patient = locked_patient(session, command.patient_id)
 
@@ -124,14 +114,12 @@ class AlertService:
                     patient.id,
                     Scope.ALERTS_READ,
                 )
-
                 permissions.require(
                     session,
                     user_id,
                     patient.id,
                     SOURCE_SCOPE[command.source_type],
                 )
-
             except HTTPException:
                 continue
 
@@ -159,11 +147,7 @@ class AlertService:
         return UUID(alert.id)
 
     def delivery_allowed(self, session, delivery, now=None):
-        """Check permissions and delivery conditions before dispatch.
-
-        This method does not send email or create a worker.
-        Future dispatchers must recheck this gate immediately before sending.
-        """
+        """Check whether a pending alert delivery is allowed."""
 
         now = now or utcnow()
 
@@ -181,7 +165,6 @@ class AlertService:
         if not alert or delivery.status != "pending":
             return False
 
-        # Refresh shared alert state to avoid using stale status.
         session.refresh(alert)
 
         if alert.status != "open":
@@ -206,7 +189,6 @@ class AlertService:
             if delivery.due_at > now:
                 return False
 
-            # Apply quiet hours to non-critical email notifications.
             if (
                 delivery.channel == "email"
                 and alert.severity != "critical"
@@ -243,7 +225,6 @@ class AlertService:
                             zone,
                         )
 
-                        # Handle the second occurrence during DST overlap.
                         if delivery.due_at <= now:
                             delivery.due_at = (
                                 datetime.combine(
@@ -261,28 +242,17 @@ class AlertService:
         except (HTTPException, KeyError):
             return False
 
-    def acknowledge(
-        self,
-        session,
-        patient_id,
-        alert_id,
-        actor_user_id,
-        now,
-    ):
-        """Acknowledge a missed-dose alert and stop future escalation."""
 
-        permissions.require(
-            session,
-            actor_user_id,
-            patient_id,
-            Scope.ALERTS_WRITE,
-        )
+    def acknowledge(self, session, patient_id, alert_id, actor_id, now):
+        """Acknowledge an alert and stop missed-dose escalation."""
+
+        patient = locked_patient(session, patient_id)
 
         alert = session.scalar(
             select(Alert)
             .where(
                 Alert.id == str(alert_id),
-                Alert.patient_id == str(patient_id),
+                Alert.patient_id == patient.id,
             )
             .with_for_update()
         )
@@ -290,29 +260,32 @@ class AlertService:
         if not alert:
             raise HTTPException(404, "Alert not found")
 
-        if alert.type != "missed_dose":
-            raise HTTPException(
-                409,
-                "This is not a missed-dose alert",
-            )
+        permissions.require(
+            session,
+            actor_id,
+            patient.id,
+            Scope.ALERTS_READ,
+        )
 
         if alert.status == "acknowledged":
             return alert
 
+        if alert.status != "open":
+            raise HTTPException(409, "Alert is not open")
+
         alert.status = "acknowledged"
         alert.acknowledged_at = now
-        alert.acknowledged_by = str(actor_user_id)
+        alert.acknowledged_by = str(actor_id)
         alert.next_escalation_at = None
 
         deliveries = session.scalars(
-            select(Delivery)
-            .join(
-                AlertRecipient,
-                Delivery.alert_recipient_id == AlertRecipient.id,
-            )
-            .where(
-                AlertRecipient.alert_id == alert.id,
+            select(Delivery).where(
                 Delivery.status == "pending",
+                Delivery.alert_recipient_id.in_(
+                    select(AlertRecipient.id).where(
+                        AlertRecipient.alert_id == alert.id
+                    )
+                ),
             )
         ).all()
 
@@ -322,3 +295,4 @@ class AlertService:
         session.flush()
 
         return alert
+
