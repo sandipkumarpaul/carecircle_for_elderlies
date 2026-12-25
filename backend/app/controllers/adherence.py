@@ -1,3 +1,4 @@
+
 """API endpoints for medicine dose reminders and confirmation."""
 
 from uuid import UUID
@@ -91,4 +92,4 @@ def confirm_dose(
         "dose_event_id": str(dose_event_id),
         "action": data.action,
         "message": "Dose confirmation recorded successfully",
-    }
+    }
