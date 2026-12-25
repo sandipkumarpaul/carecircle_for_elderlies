@@ -128,3 +128,29 @@ def confirm_dose(
         "action": data.action,
         "message": "Dose confirmation recorded successfully",
     }
+@router.post("/patients/{patient_id}/alerts/{alert_id}/acknowledge")
+def acknowledge_missed_dose_alert(
+    patient_id: UUID,
+    alert_id: UUID,
+    actor: Actor = Depends(current_actor),
+    db: Session = Depends(get_db),
+):
+    now = utcnow()
+
+    alert = alert_service.acknowledge(
+        db,
+        patient_id,
+        alert_id,
+        actor.user.id,
+        now,
+    )
+
+    db.commit()
+
+    return {
+        "alert_id": str(alert.id),
+        "status": alert.status,
+        "acknowledged_at": alert.acknowledged_at,
+        "acknowledged_by": str(alert.acknowledged_by),
+        "message": "Missed-dose alert acknowledged successfully",
+    }
