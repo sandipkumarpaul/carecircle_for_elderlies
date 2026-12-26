@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 
 from app.core.security import digest
-from app.models import AuditEvent, Delivery, Invite, Membership, Patient, User
+from app.models import AuditEvent, Delivery, FamilyTask, Invite, Membership, Patient, PrivacyExport, User
 from app.models.identity import utcnow
 from app.schemas.contracts import Scope
 from app.services.access import ALL_SCOPES, expanded, permissions
@@ -141,6 +141,16 @@ def change_member(session, actor, patient_id, member_id, grant=None):
                     Invite.accepted_at.is_(None), Invite.revoked_at.is_(None)).values(revoked_at=utcnow()))
     session.execute(update(Delivery).where(Delivery.patient_id == patient.id, Delivery.recipient_user_id == member.user_id,
                     Delivery.status.in_(['pending', 'sending'])).values(status='suppressed'))
+    # CC-19: a task may only stay with someone who can still manage tasks; otherwise it reopens for others.
+    if not grant or Scope.TASKS_WRITE.value not in member.scopes:
+        for task in session.scalars(select(FamilyTask).where(FamilyTask.patient_id == patient.id,
+                FamilyTask.assignee_id == member.user_id, FamilyTask.status == 'claimed')):
+            task.status, task.assignee_id, task.claimed_at = 'open', None, None
+            audit(session, actor, patient, 'task.released_access_changed', task)
+    # CC-20: export files made under the old access are withdrawn.
+    session.execute(update(PrivacyExport).where(PrivacyExport.patient_id == patient.id,
+                    PrivacyExport.requested_by == member.user_id, PrivacyExport.content.is_not(None))
+                    .values(content=None, withdrawn_at=utcnow()))
     audit(session, actor, patient, 'circle.access_changed' if grant else 'circle.access_revoked', member)
     session.flush()
     return member

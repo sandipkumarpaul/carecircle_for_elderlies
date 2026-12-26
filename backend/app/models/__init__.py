@@ -7,6 +7,8 @@ from app.models.symptoms import Symptom, SymptomSettings
 from app.models.adherence import AdherenceRecord
 from app.models.emergency import EmergencyProfile, EmergencyContact, SosEvent, SosContactEmail
 from app.models.digests import DigestRun, DigestDelivery
+from app.models.tasks import FamilyTask
+from app.models.privacy import PrivacyExport, ErasureReceipt
 
 
-__all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent', 'Appointment', 'Symptom', 'SymptomSettings', 'EmergencyProfile', 'EmergencyContact', 'SosEvent', 'SosContactEmail', 'AdherenceRecord', 'DigestRun', 'DigestDelivery']
+__all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent', 'Appointment', 'Symptom', 'SymptomSettings', 'EmergencyProfile', 'EmergencyContact', 'SosEvent', 'SosContactEmail', 'AdherenceRecord', 'DigestRun', 'DigestDelivery', 'FamilyTask', 'PrivacyExport', 'ErasureReceipt']

@@ -1,3 +1,21 @@
+# Sandip Sprint 4 on main — 25 December 2026
+
+Prepared on main at aaa950b (after Tasin's CC-08). No GitHub upload was performed. This increment adds CC-19 family tasks, CC-20 privacy controls and migration 0013_sandip; earlier features remain included.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4.13 | **337 passed**, no skips; includes 25 Sandip Sprint 4 cases. Run as two halves against separate test databases |
+| Full browser suite, Chromium | **11 passed**, including the new two-person tasks and privacy workflow |
+| TypeScript / Vite production build | Passed |
+| 0013_sandip downgrade to 0012_tasin and re-upgrade | Passed |
+| Alembic model/schema comparison | No differences; single head 0013_sandip |
+| `python -m app.run_care_jobs` against the test database | Ran and exited cleanly |
+| Documentation links / feature ownership | Passed |
+
+These checks ran on Linux with Python 3.12 and Node 22, not on Sandip's Windows computer. Tests used only disposable databases ending in _test. Existing non-failing TestClient/httpx deprecation and Vite bundle-size advisories remain. The hosted GitHub Actions result must be checked after Sandip pushes.
+
+---
+
 # Sandip Sprint 3 on main — 17 December 2026
 
 Prepared on main at 98546ad (after Tanjila's CC-13). No GitHub upload was performed. This increment adds CC-16 SOS and health card and migration 0009_sandip; earlier features remain included.

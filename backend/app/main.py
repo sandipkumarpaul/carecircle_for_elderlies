@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -16,22 +16,21 @@ from app.controllers.symptoms import router as symptoms_router
 from app.controllers.emergency import router as emergency_router
 from app.controllers.adherence import router as adherence_router
 from app.controllers.analytics import router as analytics_router
+from app.controllers.tasks import router as tasks_router
+from app.controllers.privacy import router as privacy_router
+from app.controllers.dependencies import audit_access
 
 app = FastAPI(title="CareCircle API", version="0.1.0", docs_url="/api/docs",
               redoc_url=None, openapi_url="/api/openapi.json")
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(circle_router)
-app.include_router(medicine_router)
-app.include_router(vitals_router)
-app.include_router(doses_router)
-app.include_router(alerts_router)
-app.include_router(ocr_router)
-app.include_router(appointments_router)
-app.include_router(symptoms_router)
-app.include_router(emergency_router)
-app.include_router(adherence_router)
-app.include_router(analytics_router)
+app.include_router(privacy_router)
+# CC-20: every patient-data router records who viewed or changed what (never the data itself).
+for patient_data_router in (
+        medicine_router, vitals_router, doses_router, alerts_router, ocr_router, appointments_router,
+        symptoms_router, emergency_router, adherence_router, analytics_router, tasks_router):
+    app.include_router(patient_data_router, dependencies=[Depends(audit_access)])
 
 
 @app.middleware('http')

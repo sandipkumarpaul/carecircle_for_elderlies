@@ -14,7 +14,9 @@ Whole-team Sprint 1, Sandip and Tanjila Sprint 2, Saif's CC-14, and Tanjila and 
 | Tanjila CC-05 | Immutable revision/stop history, atomic future-dose regeneration and authorized in-app change alerts |
 | Tanjila CC-13 | Symptom diary with timestamped severity history, configurable temporal association to medicine starts/dose revisions, explicit possible-side-effect flag (not a diagnosis) and scoped access |
 | Sandip CC-16 | One-press SOS with frozen health snapshot, optional consented location, critical alert that bypasses quiet hours, emergency contacts emailed if unacknowledged, and no emergency-dispatch claim |
-| Schema | One additive chain ending at 0009_sandip |
+| Sandip CC-19 | Family tasks with due times, one-winner claims, release on lost access and due alerts |
+| Sandip CC-20 | View/change audit without raw data, private expiring export, and verified erasure with a receipt |
+| Schema | One additive chain ending at 0013_sandip |
 | Existing medicine records | Preserved; manual or daily refresh generates future doses without replaying elapsed times |
 | Remaining 9 features | Later increments; reminders, adherence actions and the other unimplemented features remain later work |
 
@@ -27,3 +29,5 @@ See [Tanjila Sprint 2](tanjila-sprint-2.md). Handwriting, Bengali OCR, clinical 
 See [Tanjila Sprint 3](tanjila-sprint-3.md). Symptom associations are temporal prompts for discussion with a clinician, not diagnoses.
 
 See [Sandip Sprint 3](sandip-sprint-3.md). SOS emails are sent by the operator command `python -m app.dispatch_sos` (file outbox by default, SMTP optional). CareCircle does not contact ambulance or emergency services.
+
+See [Sandip Sprint 4](sandip-sprint-4.md) for CC-19 and CC-20, added 25 December 2026 on top of Tasin's CC-08. Due-task alerts and export cleanup run through `python -m app.run_care_jobs`.

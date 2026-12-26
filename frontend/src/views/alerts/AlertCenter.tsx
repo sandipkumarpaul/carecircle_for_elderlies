@@ -52,6 +52,7 @@ export function AlertCenter({ patient }: { patient: Patient | null }) {
       <Stack direction="row" flexWrap="wrap" gap={1}>
         {entry.source_type === 'vital' && <Button href="#vitals-panel">Review vitals</Button>}
         {entry.source_type === 'sos_event' && <Button href="#sos-panel">Open SOS details</Button>}
+        {entry.source_type === 'task' && <Button href="#tasks-panel">Open family tasks</Button>}
         {!entry.read_at && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/read`, { method: 'POST' }); await load(feed.offset); })}>Mark read</Button>}
         {canWrite && entry.status === 'open' && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/acknowledge`, { method: 'POST' }); await load(feed.offset); setNotice('Alert acknowledged. Pending escalation deliveries cancelled.'); })}>Acknowledge alert</Button>}
         {canWrite && entry.status !== 'resolved' && <Button disabled={busy} onClick={() => void act(async () => { await api(`${path}/alerts/${entry.id}/resolve`, { method: 'POST' }); await load(feed.offset); setNotice('Alert resolved.'); })}>Resolve alert</Button>}

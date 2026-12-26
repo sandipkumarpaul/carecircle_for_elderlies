@@ -13,6 +13,8 @@ import { AdherenceView } from './views/analytics/AdherenceView';
 import { SymptomDiary } from './views/symptoms/SymptomDiary';
 import { AlertCenter } from './views/alerts/AlertCenter';
 import { EmergencyPanel } from './views/emergency/EmergencyPanel';
+import { TaskBoard } from './views/tasks/TaskBoard';
+import { PrivacyView } from './views/privacy/PrivacyView';
 const initialInvite = new URLSearchParams(location.hash.slice(1)).get('invite') ?? '';
 
 export default function App() {
@@ -59,6 +61,8 @@ export default function App() {
     {user && <Box sx={{ mt: 4 }}><AppointmentView key={`appt-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="adherence-panel" sx={{ mt: 4 }}><AdherenceView key={`adherence-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="symptoms-panel" sx={{ mt: 4 }}><SymptomDiary key={`symptoms-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 6 }}>CSE470 · Team Sprints 1–3 · Care circles, SOS, prescriptions, doses, vitals, alerts, appointments and symptoms.</Typography>
+    {user && <Box id="tasks-panel" sx={{ mt: 4 }}><TaskBoard key={`tasks-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
+    {user && <Box id="privacy-panel" sx={{ mt: 4 }}><PrivacyView key={`privacy-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} onErased={(name, removed) => { setNotice(`${name}’s profile was erased. ${removed} records were removed and checked.`); window.scrollTo(0, 0); void loadPatients(); }} /></Box>}
+    <Typography variant="body2" color="text.secondary" sx={{ mt: 6 }}>CSE470 · Team Sprints 1–4 · Care circles, SOS, prescriptions, doses, vitals, alerts, appointments, symptoms, family tasks and privacy.</Typography>
   </Container>{createOpen && <PatientForm onClose={() => setCreateOpen(false)} onCreated={p => { setCreateOpen(false); setNotice('Patient profile created with consent.'); void loadPatients(0, p.id); }} />}</>;
 }

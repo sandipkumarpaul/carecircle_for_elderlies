@@ -112,3 +112,7 @@ Prescription roots currently have patient_id and created_by, without an OCR docu
 ## Tanjila Sprint 2 migration
 
 0006_tanjila follows 0005_sandip. ocr_drafts stores patient/uploader, raw and reviewed text, recognition status/confidence, reviewer/time and edit_revision. Images are not stored. prescription_versions adds previous_version_id, change_reason and ocr_draft_id. warning_checks adds replaces_version_id, change_reason and ocr_draft_id. All added fields on existing tables are nullable; existing records are preserved. Once a draft is attached to a confirmed version its reviewed text is immutable. A stopped version has no items and closes the predecessor interval.
+
+## Sandip Sprint 4 migration
+
+0013_sandip follows 0012_tasin and changes no existing table. family_tasks follows the plan above and adds notes, claimed_at, completed_at and cancelled_at; a CHECK keeps assignee_id set exactly while a task is claimed or done. The planned privacy_requests table is implemented as two tables: privacy_exports (patient_id, requested_by, scopes, expires_at, content, size_bytes, withdrawn_at) and erasure_receipts (patient_ref, requested_by, completed_at, removed_counts). patient_ref has no foreign key because the receipt outlives the patient. Downgrading drops all three tables and their data.

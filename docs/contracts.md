@@ -113,3 +113,12 @@ See [SOS and health card contracts](sandip-sprint-3.md). POST /patients/{id}/sos
 ## Tanjila Sprint 2 implementation
 
 See [OCR and revision contracts](tanjila-sprint-2.md). interaction-check accepts optional replaces_version_id/change_reason and ocr_draft_id. Confirmation revalidates the current predecessor and reviewed OCR state, creates immutable version contents, closes the previous interval, regenerates future pending doses and raises one scoped alert in a single transaction. Immediate stop records a stopped version. History and OCR routes are patient-scoped and permission-checked. No retroactive editing or automatic clinical action is allowed.
+
+## Sandip Sprint 4 implementation
+
+See [family tasks and privacy contracts](sandip-sprint-4.md). For other owners:
+
+- A new router that serves patient data must be added to the list in `main.py` that carries `audit_access`, so views are audited.
+- A new table holding patient data needs `patient_id`, or a foreign key to a table that has it, plus an import in `models/__init__.py`. CC-20 erasure then covers it. Add it to `SECTIONS` in `services/privacy.py` to include it in exports.
+- A feature that stores files on disk must also delete them during erasure. No current feature does.
+- `task_due` alerts for family tasks use source `task` and key `task_due:<task_uuid>:<due epoch>`.
