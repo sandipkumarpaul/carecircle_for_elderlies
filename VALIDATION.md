@@ -1,3 +1,19 @@
+# Tanjila Sprint 4 on main — 27 December 2026
+
+Prepared on main at f214eca (after Sandip's CC-19 and CC-20). No GitHub upload was performed. This increment adds cross-feature integration tests and fixes three faults in the missed-dose flow. It has no migration.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4 | **349 passed**, no skips; the 337 earlier cases plus 12 integration cases. Run as four parts against separate test databases |
+| Full browser suite, Chromium | **12 passed**, including the new missed-dose journey with two people |
+| TypeScript / Vite production build | Passed |
+| Alembic model/schema comparison | No differences; single head 0013_sandip |
+| Documentation links / feature ownership | Passed |
+
+Before the fixes, the integration tests failed on the late answer, the lock order and the revoked caregiver; see [Tanjila Sprint 4](docs/tanjila-sprint-4.md). These checks ran on Linux with Python 3.12 and Node 22, not on a Windows computer. Stock (CC-11), share links and the doctor summary (CC-15) are not in main, so their part of the scenarios is untested. Existing non-failing TestClient/httpx deprecation and Vite bundle-size advisories remain. The hosted GitHub Actions result must be checked after Tanjila pushes.
+
+---
+
 # Sandip Sprint 4 on main — 25 December 2026
 
 Prepared on main at aaa950b (after Tasin's CC-08). No GitHub upload was performed. This increment adds CC-19 family tasks, CC-20 privacy controls and migration 0013_sandip; earlier features remain included.

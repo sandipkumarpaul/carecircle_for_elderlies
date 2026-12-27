@@ -6,7 +6,7 @@ A web application for coordinating medication adherence and family caregiving.
 
 ## Current implementation
 
-This folder includes **Sandip Sprint 4: CC-19 family tasks and CC-20 privacy controls** (see [Sandip Sprint 4](docs/sandip-sprint-4.md)), **Sandip Sprint 3: CC-16 SOS and health card** (see [Sandip Sprint 3](docs/sandip-sprint-3.md)), **Tanjila Sprint 3: CC-13 symptom diary** (see [Tanjila Sprint 3](docs/tanjila-sprint-3.md)) and **Tanjila Sprint 2: CC-02 printed prescription OCR and CC-05 prescription revisions/history**, in addition to whole-team Sprint 1 and Sandip's CC-18. Follow [Tanjila Sprint 2 setup and demonstration](docs/tanjila-sprint-2.md). OCR requires a separately installed Tesseract 5 executable with English language data; Pillow is included in the Python lock file. `backend/data/prescription-demo.png` is a synthetic demonstration image.
+This folder includes **Tanjila Sprint 4: integration and testing** (see [Tanjila Sprint 4](docs/tanjila-sprint-4.md)), **Sandip Sprint 4: CC-19 family tasks and CC-20 privacy controls** (see [Sandip Sprint 4](docs/sandip-sprint-4.md)), **Sandip Sprint 3: CC-16 SOS and health card** (see [Sandip Sprint 3](docs/sandip-sprint-3.md)), **Tanjila Sprint 3: CC-13 symptom diary** (see [Tanjila Sprint 3](docs/tanjila-sprint-3.md)) and **Tanjila Sprint 2: CC-02 printed prescription OCR and CC-05 prescription revisions/history**, in addition to whole-team Sprint 1 and Sandip's CC-18. Follow [Tanjila Sprint 2 setup and demonstration](docs/tanjila-sprint-2.md). OCR requires a separately installed Tesseract 5 executable with English language data; Pillow is included in the Python lock file. `backend/data/prescription-demo.png` is a synthetic demonstration image.
 
 
 This folder adds **Sandip Sprint 2 — CC-18 Health alert centre** to the verified whole-team Sprint 1. See [Sandip Sprint 2 guide](docs/sandip-sprint-2.md) for the demonstration, permissions and delivery boundaries. The alert centre supports scoped feeds, severity/time ordering, read/acknowledge/resolve, pending-delivery cancellation and personal email quiet hours. Email delivery itself remains future work.
@@ -136,6 +136,8 @@ Run `python -m app.refresh_schedules` from `backend` with the configured Python 
 SOS emails (CC-16) are sent by `python -m app.dispatch_sos` from `backend` (add `--watch` to repeat every 30 seconds). By default they are written as `.eml` files to `backend/outbox/`; set `EMAIL_BACKEND=smtp` and the `SMTP_*` values in backend/.env to send real email. See [Sandip Sprint 3](docs/sandip-sprint-3.md).
 
 Due-task alerts (CC-19) and deletion of expired privacy exports (CC-20) are run by `python -m app.run_care_jobs` from `backend` (add `--watch` to repeat every 30 seconds). See [Sandip Sprint 4](docs/sandip-sprint-4.md).
+
+Missed doses and their repeat alerts (CC-08) are processed by `python -m scripts.run_missed_dose_jobs` from `backend`. Each command runs once.
 
 ## Tanjila Sprint 2 local prerequisite
 

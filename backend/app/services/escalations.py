@@ -2,28 +2,56 @@
 
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
-from app.models import Alert, AlertRecipient, Delivery
+from app.models import Alert, AlertRecipient, Delivery, Membership, Patient
 
 
 ESCALATION_INTERVAL_HOURS = 1
 
 
-def process_missed_dose_escalations(session: Session, now: datetime):
-    """Create repeat notifications for alerts that remain unacknowledged."""
+def due_conditions(now: datetime):
+    return [
+        Alert.type == "missed_dose",
+        Alert.status == "open",
+        Alert.acknowledged_at.is_(None),
+        Alert.next_escalation_at <= now,
+    ]
+
+
+def patients_with_due_escalations(session: Session, now: datetime):
+    """Patients who have at least one alert waiting to be repeated."""
+
+    return session.scalars(
+        select(Alert.patient_id)
+        .distinct()
+        .where(*due_conditions(now))
+        .order_by(Alert.patient_id)
+    ).all()
+
+
+def process_missed_dose_escalations(
+    session: Session,
+    now: datetime,
+    patient_id=None,
+):
+    """Create repeat notifications for alerts that remain unacknowledged.
+
+    The job handles one patient at a time and holds that patient's lock first,
+    in the same order as a request that is acknowledging an alert.
+    """
 
     now = now.astimezone(timezone.utc)
 
+    conditions = due_conditions(now)
+
+    if patient_id is not None:
+        conditions.append(Alert.patient_id == str(patient_id))
+
     alerts = session.scalars(
         select(Alert)
-        .where(
-            Alert.type == "missed_dose",
-            Alert.status == "open",
-            Alert.acknowledged_at.is_(None),
-            Alert.next_escalation_at <= now,
-        )
+        .where(*conditions)
         .order_by(Alert.next_escalation_at)
         .with_for_update()
     ).all()
@@ -31,9 +59,22 @@ def process_missed_dose_escalations(session: Session, now: datetime):
     processed = 0
 
     for alert in alerts:
+        # Someone removed from the care circle gets no further notifications.
+        still_in_circle = exists().where(
+            Membership.patient_id == alert.patient_id,
+            Membership.user_id == AlertRecipient.user_id,
+            Membership.accepted_at.is_not(None),
+            Membership.revoked_at.is_(None),
+        )
+        is_the_patient = exists().where(
+            Patient.id == alert.patient_id,
+            Patient.user_id == AlertRecipient.user_id,
+        )
+
         recipients = session.scalars(
             select(AlertRecipient).where(
-                AlertRecipient.alert_id == alert.id
+                AlertRecipient.alert_id == alert.id,
+                still_in_circle | is_the_patient,
             )
         ).all()
 

@@ -5,31 +5,31 @@ from datetime import timedelta, timezone
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.doses import DoseEvent
 from app.models.adherence import AdherenceRecord
-from app.models.identity import AuditEvent
+from app.models.identity import Alert, AlertRecipient, AuditEvent, Delivery
 from app.models.medicines import Medicine, PrescriptionItem
 from app.schemas.contracts import RecordAdherenceCommand
 
 
 MAX_SNOOZES = 2
 SNOOZE_MINUTES = 10
-# Pending doses older than this are left to missed-dose handling (CC-08)
-# and no longer shown as due reminders.
+# Unanswered doses older than this are no longer shown as due reminders.
 DUE_LOOKBACK = timedelta(hours=24)
 
 
 class AdherenceService:
 
     def due_doses(self, session: Session, patient_id: str, now) -> list[dict]:
-        """Pending doses whose time has come: the in-app due reminder list.
+        """Unanswered doses whose time has come: the in-app due reminder list.
 
         A snoozed dose is listed with state "snoozed" until its snooze ends.
         A dose past its grace window stays confirmable (late confirmation
-        is preserved) and is listed with state "overdue".
+        is preserved) and is listed with state "overdue", also after the
+        missed-dose job (CC-08) has marked it missed.
         """
 
         now = now.astimezone(timezone.utc)
@@ -43,7 +43,7 @@ class AdherenceService:
             .join(Medicine, Medicine.id == PrescriptionItem.medicine_id)
             .where(
                 DoseEvent.patient_id == str(patient_id),
-                DoseEvent.status == "pending",
+                DoseEvent.status.in_(("pending", "missed")),
                 DoseEvent.scheduled_at <= now,
                 DoseEvent.scheduled_at > now - DUE_LOOKBACK,
             )
@@ -205,8 +205,11 @@ class AdherenceService:
             # The dose remains pending after snoozing.
             return UUID(record.id)
 
-        # All other actions require a pending dose.
-        if event.status != "pending":
+        # All other actions require an unanswered dose. A missed dose still
+        # accepts a late taken or skipped answer; its missed log is kept.
+        late_answer = event.status == "missed" and command.action != "missed"
+
+        if event.status != "pending" and not late_answer:
             raise HTTPException(
                 409,
                 "This dose is no longer pending",
@@ -230,6 +233,9 @@ class AdherenceService:
             event.status = "skipped"
 
         event.snoozed_until = None
+
+        if late_answer:
+            self.close_missed_alert(session, event, command.actor_user_id, now)
 
         # Save the adherence action.
         record = AdherenceRecord(
@@ -266,6 +272,37 @@ class AdherenceService:
         session.flush()
 
         return UUID(record.id)
+
+    def close_missed_alert(self, session: Session, event, actor_user_id, now):
+        """The dose now has an answer, so stop alerting the circle about it."""
+
+        alerts = session.scalars(
+            select(Alert).where(
+                Alert.patient_id == event.patient_id,
+                Alert.type == "missed_dose",
+                Alert.source_id == event.id,
+                Alert.status != "resolved",
+            )
+        ).all()
+
+        for alert in alerts:
+            alert.status = "resolved"
+            alert.resolved_by = str(actor_user_id)
+            alert.resolved_at = now
+            alert.next_escalation_at = None
+
+            session.execute(
+                update(Delivery)
+                .where(
+                    Delivery.status == "pending",
+                    Delivery.alert_recipient_id.in_(
+                        select(AlertRecipient.id).where(
+                            AlertRecipient.alert_id == alert.id
+                        )
+                    ),
+                )
+                .values(status="cancelled")
+            )
 
 
 adherence_service = AdherenceService()

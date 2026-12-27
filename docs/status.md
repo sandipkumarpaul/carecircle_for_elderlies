@@ -16,9 +16,14 @@ Whole-team Sprint 1, Sandip and Tanjila Sprint 2, Saif's CC-14, and Tanjila and 
 | Sandip CC-16 | One-press SOS with frozen health snapshot, optional consented location, critical alert that bypasses quiet hours, emergency contacts emailed if unacknowledged, and no emergency-dispatch claim |
 | Sandip CC-19 | Family tasks with due times, one-winner claims, release on lost access and due alerts |
 | Sandip CC-20 | View/change audit without raw data, private expiring export, and verified erasure with a receipt |
+| Tasin CC-07 | Due-dose reminder list with taken/skipped/snoozed answers; a late answer is kept, also after the dose was marked missed |
+| Tasin CC-08 | Missed-dose job, one alert per dose and hourly repeats until acknowledged; run with `python -m scripts.run_missed_dose_jobs` |
+| Saif CC-14 | Appointments with checklist, completion prompt and cancellation |
+| Saif CC-10 | Adherence analytics and weekly digest with one shared denominator |
+| Tanjila Sprint 4 | Cross-feature integration tests for the required scenarios, and the faults they found fixed |
 | Schema | One additive chain ending at 0013_sandip |
 | Existing medicine records | Preserved; manual or daily refresh generates future doses without replaying elapsed times |
-| Remaining 9 features | Later increments; reminders, adherence actions and the other unimplemented features remain later work |
+| Remaining 4 features | CC-09 adherence risk and CC-15 doctor summary/share (Saif); CC-11 refill/stock and CC-17 daily check-in (Tasin) |
 
 Daily extension requires an operator to schedule `python -m app.refresh_schedules`; the UI also supports manual refresh. No reminder delivery or automatic scheduler installation is included. Medicine fixtures are fictional teaching data. Course records, SRS and individual contribution confirmation remain the team's responsibility.
 
@@ -31,3 +36,5 @@ See [Tanjila Sprint 3](tanjila-sprint-3.md). Symptom associations are temporal p
 See [Sandip Sprint 3](sandip-sprint-3.md). SOS emails are sent by the operator command `python -m app.dispatch_sos` (file outbox by default, SMTP optional). CareCircle does not contact ambulance or emergency services.
 
 See [Sandip Sprint 4](sandip-sprint-4.md) for CC-19 and CC-20, added 25 December 2026 on top of Tasin's CC-08. Due-task alerts and export cleanup run through `python -m app.run_care_jobs`.
+
+See [Tanjila Sprint 4](tanjila-sprint-4.md) for the integration results of 27 December 2026 and the checks that wait for CC-11 and CC-15.
