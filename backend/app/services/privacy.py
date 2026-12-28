@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, not_, or_, select, update
 from app.models import (
     AdherenceRecord, Alert, Appointment, AuditEvent, Base, DigestRun, DoseEvent, EmergencyContact, EmergencyProfile,
     ErasureReceipt, FamilyTask, Invite, Medicine, Membership, Patient, Prescription, PrescriptionItem,
-    PrescriptionVersion, PrivacyExport, SosEvent, Symptom, SymptomSettings, User, Vital, VitalThreshold,
+    PrescriptionVersion, PrivacyExport, RiskPrediction, SosEvent, SummarySnapshot, Symptom, SymptomSettings, User, Vital, VitalThreshold,
 )
 from app.models.medicines import OcrDraft
 from app.schemas.contracts import Scope
@@ -78,11 +78,13 @@ SECTIONS = (
     ('scheduled_doses', DoseEvent, Scope.ADHERENCE_READ),
     ('dose_responses', AdherenceRecord, Scope.ADHERENCE_READ),
     ('weekly_digests', DigestRun, Scope.ADHERENCE_READ),
+    ('adherence_risk_scores', RiskPrediction, Scope.ADHERENCE_READ),
     ('vitals', Vital, Scope.VITALS_READ),
     ('vital_thresholds', VitalThreshold, Scope.VITALS_READ),
     ('symptoms', Symptom, Scope.SYMPTOMS_READ),
     ('symptom_settings', SymptomSettings, Scope.SYMPTOMS_READ),
     ('appointments', Appointment, Scope.APPOINTMENTS_READ),
+    ('doctor_summaries', SummarySnapshot, Scope.SUMMARY_READ),
     ('family_tasks', FamilyTask, Scope.TASKS_READ),
     ('alerts', Alert, Scope.ALERTS_READ),
     ('sos_events', SosEvent, Scope.ALERTS_READ),
@@ -93,7 +95,7 @@ SECTIONS = (
     ('access_and_change_log', AuditEvent, Scope.PRIVACY_MANAGE),
 )
 # Secrets and internal bookkeeping that would mean nothing, or too much, outside the app.
-NEVER_EXPORTED = {'patient_id', 'token_hash', 'client_key', 'idempotency_key', 'dedupe_key', 'updated_at'}
+NEVER_EXPORTED = {'patient_id', 'token_hash', 'client_key', 'idempotency_key', 'dedupe_key', 'updated_at', 'content', 'sha256'}
 
 
 def plain(value):

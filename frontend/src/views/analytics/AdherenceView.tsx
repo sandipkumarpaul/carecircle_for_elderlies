@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, Box, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { api } from '../../lib/api';
 import { Patient } from '../../lib/types';
+import { RiskPanel } from '../risk/RiskPanel';
 import { DigestHistory } from './DigestHistory';
 import { Analytics, DayRow, RANGES, dayLabel, localDate, shown, unanswered } from './analyticsTypes';
 
@@ -76,6 +77,7 @@ export function AdherenceView({ patient }: { patient: Patient | null }) {
               <TableCell align="right">{m.taken}</TableCell><TableCell align="right">{shown(m.adherence_percent)}</TableCell></TableRow>)}</TableBody></Table></Box>}
         </Stack></Paper>
       </>}
+      <RiskPanel key={`risk-${patient.id}`} patient={patient} />
       <DigestHistory key={patient.id} patient={patient} canManage={canManage} />
     </>}
   </Stack>;

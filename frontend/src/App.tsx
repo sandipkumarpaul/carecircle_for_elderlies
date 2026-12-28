@@ -14,6 +14,7 @@ import { SymptomDiary } from './views/symptoms/SymptomDiary';
 import { AlertCenter } from './views/alerts/AlertCenter';
 import { EmergencyPanel } from './views/emergency/EmergencyPanel';
 import { TaskBoard } from './views/tasks/TaskBoard';
+import { SummaryView } from './views/summaries/SummaryView';
 import { PrivacyView } from './views/privacy/PrivacyView';
 const initialInvite = new URLSearchParams(location.hash.slice(1)).get('invite') ?? '';
 
@@ -60,6 +61,7 @@ export default function App() {
     {user && <Box id="vitals-panel" sx={{ mt: 4 }}><VitalsView key={`${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box sx={{ mt: 4 }}><AppointmentView key={`appt-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="adherence-panel" sx={{ mt: 4 }}><AdherenceView key={`adherence-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
+    {user && <Box id="summary-panel" sx={{ mt: 4 }}><SummaryView key={`summary-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="symptoms-panel" sx={{ mt: 4 }}><SymptomDiary key={`symptoms-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="tasks-panel" sx={{ mt: 4 }}><TaskBoard key={`tasks-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} /></Box>}
     {user && <Box id="privacy-panel" sx={{ mt: 4 }}><PrivacyView key={`privacy-${user.id}:${selected?.id}:${selected?.scopes.join(',')}`} patient={selected} onErased={(name, removed) => { setNotice(`${name}’s profile was erased. ${removed} records were removed and checked.`); window.scrollTo(0, 0); void loadPatients(); }} /></Box>}

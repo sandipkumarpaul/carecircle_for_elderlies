@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+test('risk panel is labelled synthetic; summary PDF can be shared and withdrawn', async ({ page, playwright }) => {
+  const email = `summary-${Date.now()}@example.com`;
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Create account' }).click();
+  await page.getByRole('textbox', { name: 'Your name', exact: true }).fill('Summary Demo');
+  await page.getByRole('textbox', { name: 'Email address', exact: true }).fill(email);
+  await page.getByLabel(/^Password/).fill('Browser-demo-password-123');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your care circles' })).toBeVisible();
+  await page.getByRole('button', { name: 'Create patient profile' }).click();
+  await page.getByRole('textbox', { name: 'Patient name', exact: true }).fill('Summary Demo');
+  await page.getByLabel('Consent / authority statement').fill('I consent to this synthetic browser-test profile.');
+  await page.getByRole('checkbox', { name: 'I confirm this consent statement' }).check();
+  await page.getByRole('button', { name: 'Create profile', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Summary Demo’s care circle', exact: true })).toBeVisible();
+  const risk = page.getByRole('region', { name: 'Adherence risk', exact: true });
+  await expect(risk.getByTestId('risk-synthetic-note')).toContainText('synthetic');
+  await expect(risk.getByTestId('risk-empty')).toBeVisible();
+  const panel = page.getByRole('region', { name: 'Doctor summary', exact: true });
+  await expect(panel.getByRole('heading', { name: 'Doctor summary and share link' })).toBeVisible();
+  await expect(panel.getByText('No summaries yet.')).toBeVisible();
+  await panel.getByRole('button', { name: 'Create summary' }).click();
+  await expect(panel.getByTestId('summary-item')).toHaveCount(1);
+  await expect(panel.getByRole('link', { name: 'Open PDF' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Create share link' }).click();
+  const url = (await panel.getByTestId('share-url').textContent())!;
+  expect(url).toContain('/api/v1/shares/');
+  await expect(panel.getByTestId('share-row')).toContainText('active');
+
+  const anonymous = await playwright.request.newContext();
+  const opened = await anonymous.get(url);
+  expect(opened.status()).toBe(200);
+  expect(opened.headers()['content-type']).toBe('application/pdf');
+  expect(opened.headers()['cache-control']).toBe('no-store');
+  expect((await opened.body()).subarray(0, 4).toString()).toBe('%PDF');
+  await expect(panel.getByTestId('share-row')).toContainText('active');
+  await page.reload();
+  await expect(panel.getByTestId('share-row')).toContainText('opened 1 time');
+  await expect(panel.getByTestId('fresh-link')).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Withdraw link' }).click();
+  await expect(panel.getByTestId('share-row')).toContainText('withdrawn');
+  const refused = await anonymous.get(url);
+  expect(refused.status()).toBe(410);
+  expect((await refused.text()).includes('%PDF')).toBe(false);
+  await anonymous.dispose();
+});
