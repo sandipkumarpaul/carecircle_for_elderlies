@@ -10,12 +10,18 @@ CareCircle for Elderlies, CSE470, Group 7, Section 10. Drawn from the SQLAlchemy
 - To keep lines readable, links to `User` are drawn only in sections 1 and 6. Elsewhere they appear as `FK User`. A class that already belongs to a closer parent, such as `DoseEvent`, keeps `patient_id` for access checks without a second line to `Patient`.
 - Models hold data only. Business rules are in services and HTTP handling is in controllers (section 8), which keeps the MVC layers separate.
 - `MedicineStock` (CC-11) holds no balance. The balance is worked out from its `StockTransaction` rows: refills minus doses taken.
+- Each diagram is an image, because GitHub stops drawing live diagrams when a page has many. To change one, edit its Mermaid source, export a new image from [mermaid.live](https://mermaid.live) and replace the file in `docs/images`.
 
 ## Overview
 
 The main classes and links. The sections below hold every class and field.
 
-```mermaid
+<img src="images/class-diagram-overview.png" alt="Class diagram: Overview" width="1118">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   User "0..1" <-- "0..1" Patient : own profile
@@ -39,9 +45,16 @@ classDiagram
   Patient "1" *-- "0..*" SummarySnapshot
 ```
 
+</details>
+
 ## 1. Accounts and care circle (CC-01)
 
-```mermaid
+<img src="images/class-diagram-1-accounts-circle.png" alt="Class diagram: 1. Accounts and care circle (CC-01)" width="1117">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class User {
@@ -112,9 +125,16 @@ classDiagram
   User "0..1" <-- "0..*" AuditEvent : actor_user_id
 ```
 
+</details>
+
 ## 2a. Medicines and prescriptions (CC-03, CC-05)
 
-```mermaid
+<img src="images/class-diagram-2a-medicines.png" alt="Class diagram: 2a. Medicines and prescriptions (CC-03, CC-05)" width="1121">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class Medicine {
@@ -182,9 +202,16 @@ classDiagram
   Medicine "1" <-- "0..*" PrescriptionItem : medicine_id
 ```
 
+</details>
+
 ## 2b. Prescription scan and safety check (CC-02, CC-04)
 
-```mermaid
+<img src="images/class-diagram-2b-scan-safety-check.png" alt="Class diagram: 2b. Prescription scan and safety check (CC-02, CC-04)" width="1116">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class OcrDraft {
@@ -222,9 +249,16 @@ classDiagram
   OcrDraft "0..1" <-- "0..*" WarningCheck : ocr_draft_id
 ```
 
+</details>
+
 ## 3. Doses, adherence, risk and stock (CC-06, CC-07, CC-09 to CC-11)
 
-```mermaid
+<img src="images/class-diagram-3-doses-stock.png" alt="Class diagram: 3. Doses, adherence, risk and stock (CC-06, CC-07, CC-09 to CC-11)" width="1121">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   class DoseEvent {
     <<Entity>>
@@ -319,9 +353,16 @@ classDiagram
   DoseEvent "0..1" <-- "0..1" StockTransaction : dose_event_id
 ```
 
+</details>
+
 ## 4. Vitals, symptoms, appointments and doctor summary (CC-12 to CC-15)
 
-```mermaid
+<img src="images/class-diagram-4-health-records.png" alt="Class diagram: 4. Vitals, symptoms, appointments and doctor summary (CC-12 to CC-15)" width="1123">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   class Vital {
     <<Entity>>
@@ -422,9 +463,16 @@ classDiagram
   ShareLink "1" *-- "0..*" ShareAccessLog : share_link_id
 ```
 
+</details>
+
 ## 5. Alerts, SOS and check-in (CC-08, CC-16 to CC-18)
 
-```mermaid
+<img src="images/class-diagram-5-alerts-sos.png" alt="Class diagram: 5. Alerts, SOS and check-in (CC-08, CC-16 to CC-18)" width="1120">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   class Alert {
     <<Entity>>
@@ -534,11 +582,18 @@ classDiagram
   Patient "1" *-- "0..*" DailyCheckin
 ```
 
+</details>
+
 ## 6. Family tasks and privacy (CC-19, CC-20)
 
 `ErasureReceipt` has no link to `Patient` on purpose: it must remain after the patient is deleted.
 
-```mermaid
+<img src="images/class-diagram-6-tasks-privacy.png" alt="Class diagram: 6. Family tasks and privacy (CC-19, CC-20)" width="551">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class FamilyTask {
@@ -581,11 +636,18 @@ classDiagram
   User "1" <-- "0..*" ErasureReceipt : requested_by
 ```
 
+</details>
+
 ## 7. Support classes with no links
 
 `RateBucket` counts sign-in attempts. `ReferenceRevision` is a single row that tracks changes to the medicine reference data.
 
-```mermaid
+<img src="images/class-diagram-7-support.png" alt="Class diagram: 7. Support classes with no links" width="255">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class RateBucket {
@@ -599,13 +661,20 @@ classDiagram
   }
 ```
 
+</details>
+
 ## 8. Controllers and services
 
 Services are Python modules of functions, except `AlertService`, `AdherenceService`, `PermissionService`, `ScheduleService` and `StockService`, which are classes. The boxes list the main operations only. Database session and time arguments are left out. Two things are not drawn: patient data also passes through the permission checks in `access` (`PermissionService.require`), and the `auth` controller works directly with `core/security.py` and the `User`, `AuthSession` and `RateBucket` models.
 
 Request flow: React view, then controller, then service, then model.
 
-```mermaid
+<img src="images/class-diagram-8-controllers-services.png" alt="Class diagram: 8. Controllers and services" width="880">
+
+<details>
+<summary>Mermaid source</summary>
+
+```text
 classDiagram
   direction LR
   class circle_service {
@@ -800,3 +869,5 @@ classDiagram
   }
   vitals_controller ..> vitals_service
 ```
+
+</details>
