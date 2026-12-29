@@ -95,18 +95,9 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_index(
-        "ix_stock_transactions_stock_id",
-        table_name="stock_transactions",
-    )
-    op.drop_index(
-        "ix_stock_transactions_patient_id",
-        table_name="stock_transactions",
-    )
+    # Drop the child table first.
+    # MySQL automatically removes its indexes and foreign keys.
     op.drop_table("stock_transactions")
 
-    op.drop_index(
-        "ix_medicine_stocks_patient_id",
-        table_name="medicine_stocks",
-    )
+    # Drop the parent table after its referencing table is removed.
     op.drop_table("medicine_stocks")
