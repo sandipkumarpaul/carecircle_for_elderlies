@@ -70,6 +70,8 @@ def build(data: dict) -> bytes:
         else:
             rows = [['When', 'Severity', 'Entry']] + [[s['when'], s['severity'], s['text']] for s in body]
             story.append(table(rows, [36, 22, 116]) if body else p('No symptom entries in this period.'))
+            if data.get('symptoms_total', 0) > len(body):
+                story.append(p(f"Showing the latest {len(body)} of {data['symptoms_total']} entries in this period.", SMALL))
             if any(s['flagged'] for s in body):
                 story.append(p('"Possible link" means a person noted that a symptom might be related to a medicine. It is not a diagnosis.', SMALL))
         story.append(Spacer(1, 3 * mm))

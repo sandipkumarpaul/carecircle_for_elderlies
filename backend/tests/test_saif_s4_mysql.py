@@ -12,13 +12,15 @@ from sqlalchemy.orm import Session
 from app import dispatch_risk
 from app.main import app
 from app.ml import features, model as ml, synthetic
-from app.models import (Alert, AuditEvent, Membership, RiskPrediction, ShareAccessLog, ShareLink, SummarySnapshot)
+from app.models import (Alert, User, AuditEvent, Membership, RiskPrediction, ShareAccessLog, ShareLink, SummarySnapshot)
 from app.models.identity import utcnow
 from app.services import analytics
+from app.models.medicines import PrescriptionItem
 from tests.test_saif_mysql import log
 from tests.test_saif_s3_mysql import add_dose, join, world  # noqa: F401  (world is a fixture)
 from tests.test_tanjila_mysql import catalogue  # noqa: F401
-from tests.test_tanjila_s3_mysql import record
+from tests.test_sandip_mysql import accept, invite
+from tests.test_tanjila_s3_mysql import iso, record
 
 pytestmark = pytest.mark.mysql
 DHAKA = ZoneInfo('Asia/Dhaka')
@@ -491,3 +493,41 @@ def test_migration_downgrades_and_upgrades_again(db_engine):
     command.upgrade(config, 'head')
     with db_engine.connect() as c:
         assert c.execute(text("SHOW TABLES LIKE 'risk_predictions'")).first() is not None
+
+
+def test_a_removed_and_reinvited_maker_does_not_bring_old_links_back(world, accounts):
+    helper, user = join(world, accounts, 'Maker', ['adherence:read', 'summary:read', 'summary:create'])
+    summary = make(helper, world.patient).json()
+    old = share(helper, world.patient, summary).json()['token']
+    assert public(old).status_code == 200
+    with Session(world.engine) as db:
+        member_id = db.scalar(select(Membership.id).where(Membership.user_id == user['id']))
+        address = db.get(User, user['id']).email_normalized
+    assert world.client.delete(f'{path(world.patient)}/circle/members/{member_id}').status_code == 204
+    assert public(old).status_code == 410
+    token, _ = invite((world.client, world.user, world.patient), address, ['adherence:read', 'summary:read', 'summary:create'])
+    assert accept(helper, token).status_code == 200  # same person, same access, same membership row
+    assert public(old).status_code == 410            # the old link stays dead
+    fresh = share(helper, world.patient, summary).json()['token']
+    assert public(fresh).status_code == 200          # a link made after coming back works
+    with Session(world.engine) as db:
+        assert [r.outcome for r in db.scalars(select(ShareAccessLog).order_by(ShareAccessLog.accessed_at))] == ['served', 'denied', 'denied', 'served']
+
+
+def test_summary_lists_only_medicines_that_are_current(world):
+    today = utcnow().astimezone(DHAKA).date()
+    with Session(world.engine) as db, db.begin():
+        for row in db.scalars(select(PrescriptionItem)):
+            row.end_date = today - timedelta(days=1) if row.id == world.alpha else today
+    body = pdf_text(downloaded(world.client, world.patient, make(world.client, world.patient).json()).content)
+    assert 'Demo Alpha' not in body and 'Demo Beta' in body  # Alpha ended yesterday, Beta ends today (still current)
+
+
+def test_summary_keeps_the_newest_symptoms_when_there_are_more_than_sixty(world):
+    now = utcnow()
+    for n in range(1, 66):
+        assert record(world.client, world.patient, description=f'Entry {n:02d} zz', occurred_at=iso(now - timedelta(hours=70 - n))).status_code == 201
+    body = pdf_text(downloaded(world.client, world.patient, make(world.client, world.patient).json()).content)
+    assert 'Entry 65 zz' in body and 'Entry 06 zz' in body and 'Entry 05 zz' not in body and 'Entry 01 zz' not in body
+    assert 'Showing the latest 60 of 65 entries' in body
+    assert body.index('Entry 06 zz') < body.index('Entry 65 zz')  # still printed oldest first

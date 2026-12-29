@@ -25,3 +25,9 @@ Migration `0014_saif` (after `0013_sandip`) adds `risk_predictions`, `summary_sn
 * `main.py`: two routers added to the CC-20 audit list, one public router added. `services/privacy.py`: `doctor_summaries` and `adherence_risk_scores` added to the export (PDF bytes and hashes excluded); erasure works through `owned_rows` with no extra code.
 * Limits: ReportLab's built-in fonts draw Latin text only, so a name in another script prints as blanks. The risk model is a teaching experiment and must not be shown as medical advice.
 * Operator commands: `python -m app.dispatch_risk --watch` next to `dispatch_digest`.
+
+## Fixes after merge
+
+* A share link now also stops working if its maker was removed and invited back. Accepting a new invitation resets `accepted_at` on the same membership row, and a link is only valid while the maker's membership started before the link was made.
+* "Current medicines" in the PDF now uses the same rule as the medicines screen (`medicines.active_items`), so medicines whose end date has passed are no longer listed.
+* When a period has more than 60 symptom entries the PDF keeps the newest 60 (still printed oldest first) and says "Showing the latest 60 of N entries".
