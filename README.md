@@ -18,16 +18,16 @@ A web application for coordinating medication adherence and family caregiving.
 This folder includes **Tanjila Sprint 4: integration and testing** (see [Tanjila Sprint 4](docs/tanjila-sprint-4.md)), **Sandip Sprint 4: CC-19 family tasks and CC-20 privacy controls** (see [Sandip Sprint 4](docs/sandip-sprint-4.md)), **Sandip Sprint 3: CC-16 SOS and health card** (see [Sandip Sprint 3](docs/sandip-sprint-3.md)), **Tanjila Sprint 3: CC-13 symptom diary** (see [Tanjila Sprint 3](docs/tanjila-sprint-3.md)) and **Tanjila Sprint 2: CC-02 printed prescription OCR and CC-05 prescription revisions/history**, in addition to whole-team Sprint 1 and Sandip's CC-18. Follow [Tanjila Sprint 2 setup and demonstration](docs/tanjila-sprint-2.md). OCR requires a separately installed Tesseract 5 executable with English language data; Pillow is included in the Python lock file. `backend/data/prescription-demo.png` is a synthetic demonstration image.
 
 
-This folder adds **Sandip Sprint 2 — CC-18 Health alert centre** to the verified whole-team Sprint 1. See [Sandip Sprint 2 guide](docs/sandip-sprint-2.md) for the demonstration, permissions and delivery boundaries. The alert centre supports scoped feeds, severity/time ordering, read/acknowledge/resolve, pending-delivery cancellation and personal email quiet hours. Email delivery itself remains future work.
+This folder adds **Sandip Sprint 2 — CC-18 Health alert centre** to the verified whole-team Sprint 1. See [Sandip Sprint 2 guide](docs/sandip-sprint-2.md) for the demonstration, permissions and delivery boundaries. The alert centre supports scoped feeds, severity/time ordering, read/acknowledge/resolve, pending-delivery cancellation and personal email quiet hours. SOS and weekly digest emails are sent by operator commands; other alerts are shown in the app only.
 
 
 Whole-team Sprint 1 includes Sandip **CC-01 care circles and consent**, Tanjila **CC-03 medicine reference / CC-04 interaction warnings**, Tasin **CC-06 dose schedules**, and Saif **CC-12 vitals logging and trend alerts**. Login/logout supports these five features and is not counted separately.
 
 Caregiver permissions, warning acknowledgement and patient isolation remain enforced. Confirming a medicine record now creates its future dose events in the same transaction. The Upcoming doses view shows quantities and local times; Manage medicines permits horizon refresh. As-needed medicines have no automatic events. Vitals include per-patient thresholds and deterministic trend alerts.
 
-Migrations form one additive chain: `0001_sandip` → `0002_tanjila` → `0003_saif` → `0004_tasin` → `0005_sandip` → `0006_tanjila` → `0007_saif_appointments` → `0008_tanjila` → `0009_sandip` → `0010_tasin` → `0011_saif` → `0012_tasin` → `0013_sandip`. Existing medicine records are preserved; use **Refresh dose schedule** to generate their future doses without replaying past ones.
+Migrations form one additive chain: `0001_sandip` → `0002_tanjila` → `0003_saif` → `0004_tasin` → `0005_sandip` → `0006_tanjila` → `0007_saif_appointments` → `0008_tanjila` → `0009_sandip` → `0010_tasin` → `0011_saif` → `0012_tasin` → `0013_sandip` → `0014_saif` → `0015_tasin` → `0016_tasin`. Existing medicine records are preserved; use **Refresh dose schedule** to generate their future doses without replaying past ones.
 
-The medicine data is fictional teaching data. Reminder delivery, adherence confirmation, risk prediction and production deployment remain outside this increment. OCR produces reviewed drafts; confirmed revisions/stops preserve version history and update only future pending doses. See [current status](docs/status.md), [dose scheduling guide](docs/tasin-sprint-1.md) and [validation](VALIDATION.md).
+The medicine data is fictional teaching data. Due-dose reminders appear in the app with taken, skipped and snoozed answers. The adherence risk score is experimental and trained on synthetic data. Medicine stock (CC-11) and daily check-in (CC-17) are backend only, with no screens yet. Push or SMS reminders and production deployment are not included. OCR produces reviewed drafts; confirmed revisions/stops preserve version history and update only future pending doses. See [current status](docs/status.md), [dose scheduling guide](docs/tasin-sprint-1.md) and [validation](VALIDATION.md).
 
 ## Start here after cloning
 
@@ -37,7 +37,7 @@ The medicine data is fictional teaching data. Reminder delivery, adherence confi
 4. Read [architecture](docs/architecture.md), [database design](docs/data-model.md) and [shared contracts](docs/contracts.md).
 5. Follow [CONTRIBUTING.md](CONTRIBUTING.md), including migration coordination and required checks.
 
-Reuse the implemented accounts, patients, sessions and permission service. Extend the migration chain from `0013_sandip`; do not create another initial schema. The full-project database document includes planned tables, so check the current models/migrations before assuming a feature exists.
+Reuse the implemented accounts, patients, sessions and permission service. Extend the migration chain from `0016_tasin`; do not create another initial schema. The full-project database document includes planned tables, so check the current models/migrations before assuming a feature exists.
 
 ## Technology stack
 
@@ -50,7 +50,7 @@ Reuse the implemented accounts, patients, sessions and permission service. Exten
 | Development runtimes | Python 3.12, Node.js 24 |
 | Tests | pytest, real MySQL integration tests, Playwright |
 
-Exact package versions are recorded in `backend/requirements.lock.txt` and `frontend/package-lock.json`. Future OCR and risk modules will remain inside the FastAPI backend. See the [dependency inventory](docs/dependencies.md). The team reports faculty approval for FastAPI as the full backend; retain the exception evidence in the course submission records.
+Exact package versions are recorded in `backend/requirements.lock.txt` and `frontend/package-lock.json`. The OCR and risk modules run inside the FastAPI backend. See the [dependency inventory](docs/dependencies.md). The team reports faculty approval for FastAPI as the full backend; retain the exception evidence in the course submission records.
 
 ## Repository structure
 
@@ -64,13 +64,41 @@ backend/
   migrations/          Versioned database schema changes
   tests/               Contract, HTTP, MySQL and browser-server support tests
 frontend/
-  src/views/           Account and care-circle screens
+  src/views/           Screens for each feature area
   src/components/      Shared UI components
   src/lib/             API client and frontend types
   tests/               Browser workflow tests
 docs/                  Architecture, contracts, ownership, scope and handoff
 scripts/               Local startup/shutdown and documentation checks
 .github/               CI workflow and pull-request template
+```
+
+## Class diagram
+
+The main model classes and how they link. A filled diamond means the part belongs to the whole, and an arrow points to the class being referenced. See the [full class diagram](docs/class-diagram.md) for all 42 classes with their fields, plus the controllers and services.
+
+```mermaid
+classDiagram
+  direction LR
+  User "0..1" <-- "0..1" Patient : own profile
+  Patient "1" *-- "0..*" Membership
+  User "1" <-- "0..*" Membership
+  Patient "1" *-- "0..*" Prescription
+  Prescription "1" *-- "1..*" PrescriptionVersion
+  PrescriptionVersion "1" *-- "1..*" PrescriptionItem
+  Medicine "1" <-- "0..*" PrescriptionItem
+  PrescriptionItem "1" *-- "0..*" DoseEvent
+  DoseEvent "1" *-- "0..*" AdherenceRecord
+  PrescriptionItem "1" *-- "0..1" MedicineStock
+  Patient "1" *-- "0..*" Vital
+  Patient "1" *-- "0..*" Symptom
+  Patient "1" *-- "0..*" Appointment
+  Patient "1" *-- "0..*" Alert
+  Alert "1" *-- "0..*" AlertRecipient
+  Patient "1" *-- "0..*" SosEvent
+  Patient "1" *-- "0..*" DailyCheckin
+  Patient "1" *-- "0..*" FamilyTask
+  Patient "1" *-- "0..*" SummarySnapshot
 ```
 
 ## Local setup
@@ -136,7 +164,7 @@ Significant packages and data sources must be recorded in [dependencies](docs/de
 
 ## Medicine demonstration setup
 
-Use the normal account registration flow, then grant reference administration through the local operator command described in [Tanjila’s handoff](docs/tanjila-sprint-1.md). Import `backend/data/medicines-demo.csv` through the UI and add the documented fictional interaction rule. There are no seeded credentials, automatic clinical approvals or dose reminders. All patient workflows reuse the existing medicine read/write scopes.
+Use the normal account registration flow, then grant reference administration through the local operator command described in [Tanjila’s handoff](docs/tanjila-sprint-1.md). Import `backend/data/medicines-demo.csv` through the UI and add the documented fictional interaction rule. There are no seeded credentials or automatic clinical approvals. All patient workflows reuse the existing medicine read/write scopes.
 
 ## Daily schedule extension
 
