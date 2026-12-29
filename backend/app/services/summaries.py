@@ -9,11 +9,12 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.core.security import digest
-from app.models import AuditEvent, ShareAccessLog, ShareLink, SummarySnapshot, Symptom, Vital
+from app.models import AuditEvent, Membership, ShareAccessLog, ShareLink, SummarySnapshot, Symptom, Vital
 from app.models.identity import utcnow
 from app.models.medicines import Medicine, PrescriptionItem, PrescriptionVersion
 from app.schemas.contracts import Scope
 from app.services import analytics, summary_pdf
+from app.services import medicines as medicine_service
 from app.services.access import permissions
 from app.services.circle import audit
 
@@ -44,12 +45,8 @@ def collect(session, patient, sections: list[str], start: datetime, end: datetim
                 period_label=f'{start.astimezone(zone):%d %b %Y} to {last_day:%d %b %Y}', generated_label=local(now))
     if 'medicines' in sections:
         data['allergies'] = list(patient.allergies or [])
-        rows = session.execute(
-            select(PrescriptionItem, Medicine).join(Medicine, Medicine.id == PrescriptionItem.medicine_id)
-            .join(PrescriptionVersion, PrescriptionVersion.id == PrescriptionItem.prescription_version_id)
-            .where(PrescriptionVersion.patient_id == patient.id, PrescriptionVersion.status == 'confirmed',
-                   (PrescriptionVersion.effective_until.is_(None)) | (PrescriptionVersion.effective_until > now))
-            .order_by(Medicine.brand_name, PrescriptionItem.id)).all()
+        current = medicine_service.active_items(session, patient.id, now)  # same meaning of "current" as the medicines screen
+        rows = sorted(((i, m) for i, m, _ in current), key=lambda r: (r[1].brand_name, r[0].id))
         data['medicines'] = [dict(
             name=m.brand_name, generic_name=m.generic_name, strength=m.strength,
             dose=f'{number(i.quantity_per_dose)} {i.unit}', times=', '.join(i.times_local) if i.times_local else 'As needed',
@@ -67,8 +64,10 @@ def collect(session, patient, sections: list[str], start: datetime, end: datetim
             for kind, items in sorted(kinds.items())]
     if 'symptoms' in sections:
         names = {}
-        entries = list(session.scalars(select(Symptom).where(Symptom.patient_id == patient.id, Symptom.occurred_at >= start,
-                                       Symptom.occurred_at < end).order_by(Symptom.occurred_at, Symptom.id).limit(MAX_SYMPTOMS)))
+        in_period = (Symptom.patient_id == patient.id, Symptom.occurred_at >= start, Symptom.occurred_at < end)
+        data['symptoms_total'] = session.scalar(select(func.count()).select_from(Symptom).where(*in_period))
+        newest = session.scalars(select(Symptom).where(*in_period).order_by(Symptom.occurred_at.desc(), Symptom.id.desc()).limit(MAX_SYMPTOMS))
+        entries = sorted(newest, key=lambda s: (s.occurred_at, s.id))  # keep the newest entries, shown oldest first
         if 'medicines' in sections:
             ids = {s.related_item_id for s in entries if s.related_item_id}
             if ids:
@@ -153,6 +152,14 @@ def revoke_share(session, actor, patient, link, now):
     return link
 
 
+def membership_unbroken(session, link) -> bool:
+    """A link belongs to the maker's membership as it was when the link was made. Accepting a new invitation resets
+    accepted_at on the same row, so a person who was removed and invited back does not bring their old links back."""
+    accepted = session.scalar(select(Membership.accepted_at).where(
+        Membership.patient_id == session.get(SummarySnapshot, link.snapshot_id).patient_id, Membership.user_id == link.created_by))
+    return accepted is not None and accepted <= link.created_at
+
+
 def open_share(session, token: str, now: datetime):
     """Resolve a public token to (outcome, snapshot)"""
     link = session.scalar(select(ShareLink).where(ShareLink.token_hash == digest(token)).with_for_update())
@@ -162,8 +169,10 @@ def open_share(session, token: str, now: datetime):
     outcome = 'revoked' if link.revoked_at else 'expired' if link.expires_at <= now else 'served'
     if outcome == 'served':
         try:
-            scopes = permissions.context(session, link.created_by, snapshot.patient_id)[2]
+            _, role, scopes = permissions.context(session, link.created_by, snapshot.patient_id)
             if not (Scope.SUMMARY_READ.value in scopes and set(snapshot.sections) <= set(readable_sections(scopes))):
+                outcome = 'denied'
+            elif role != 'patient' and not membership_unbroken(session, link):
                 outcome = 'denied'
         except HTTPException:
             outcome = 'denied'
