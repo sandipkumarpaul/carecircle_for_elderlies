@@ -18,7 +18,9 @@ function localNow() {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-const blank = () => ({ occurred_at: localNow(), description: '', severity: 'mild' as Severity, notes: '' });
+// occurred_at stays null, meaning "now", until the person picks a time. A time fixed when the page opened
+// would fall before a medicine confirmed since then and hide its possible association.
+const blank = () => ({ occurred_at: null as string | null, description: '', severity: 'mild' as Severity, notes: '' });
 const describeChange = (c: Change) => `${c.medicine_label ?? 'A prescription item'} ${c.kind === 'revised' ? `dose revised (version ${c.version_number})` : 'started'}${c.days_after !== undefined ? ` · ${c.days_after} day(s) before the symptom` : ''}`;
 
 export function SymptomDiary({ patient }: { patient: Patient | null }) {
@@ -32,6 +34,8 @@ export function SymptomDiary({ patient }: { patient: Patient | null }) {
   const [form, setForm] = React.useState(blank);
   const [filter, setFilter] = React.useState({ severity: '' as '' | Severity, from: '', to: '' });
   const [windowDays, setWindowDays] = React.useState('14');
+  const [now, setNow] = React.useState(localNow);
+  React.useEffect(() => { const timer = window.setInterval(() => setNow(localNow()), 5000); return () => clearInterval(timer); }, []);
 
   async function act(work: () => Promise<void>) {
     setBusy(true); setError(''); setNotice('');
@@ -50,7 +54,7 @@ export function SymptomDiary({ patient }: { patient: Patient | null }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     await act(async () => {
-      const body: Record<string, unknown> = { occurred_at: new Date(form.occurred_at).toISOString(), description: form.description, severity: form.severity };
+      const body: Record<string, unknown> = { occurred_at: (form.occurred_at === null ? new Date() : new Date(form.occurred_at)).toISOString(), description: form.description, severity: form.severity };
       if (form.notes.trim()) body.notes = form.notes.trim();
       const saved = await api<Symptom>(`${path}/symptoms`, { method: 'POST', body: JSON.stringify(body) });
       setForm(blank());
@@ -85,14 +89,14 @@ export function SymptomDiary({ patient }: { patient: Patient | null }) {
         <Typography variant="h6" component="h3">Record a symptom</Typography>
         <TextField required label="What did you notice?" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} slotProps={{ htmlInput: { maxLength: 500 } }} helperText="For example: dizziness after breakfast" />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField required type="datetime-local" label="When did it start?" value={form.occurred_at} onChange={e => setForm({ ...form, occurred_at: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ minWidth: 260 }} helperText="Your device's local time" />
+          <TextField required type="datetime-local" label="When did it start?" value={form.occurred_at ?? now} onChange={e => setForm({ ...form, occurred_at: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} sx={{ minWidth: 260 }} helperText="Your device's local time. Follows the clock until you change it." />
           <TextField select required label="Severity" value={form.severity} onChange={e => setForm({ ...form, severity: e.target.value as Severity })} sx={{ minWidth: 180 }}>
             <MenuItem value="mild">Mild</MenuItem><MenuItem value="moderate">Moderate</MenuItem><MenuItem value="severe">Severe</MenuItem>
           </TextField>
         </Stack>
         <TextField label="Notes (optional)" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} multiline minRows={2} slotProps={{ htmlInput: { maxLength: 1000 } }} />
         {form.severity === 'severe' && <Alert severity="warning">For severe or worsening symptoms, contact a clinician or emergency services. CareCircle does not assess symptoms.</Alert>}
-        <Box><Button type="submit" variant="contained" disabled={busy || !form.description.trim() || !form.occurred_at}>Save symptom</Button></Box>
+        <Box><Button type="submit" variant="contained" disabled={busy || !form.description.trim() || form.occurred_at === ''}>Save symptom</Button></Box>
       </Stack></form></Paper>}
 
       <Paper variant="outlined" sx={{ p: 3 }}><Stack spacing={2}>

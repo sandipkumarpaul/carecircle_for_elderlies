@@ -79,6 +79,21 @@ def revise(care, **changes):
     return ok(confirm(care.client, care.patient, review))['version_id']
 
 
+def item_id(care):
+    """The prescription item that the pending doses come from."""
+    with Session(care.engine) as db:
+        return db.scalar(select(DoseEvent.prescription_item_id).where(DoseEvent.status == 'pending').limit(1))
+
+
+def refill(care, quantity, threshold='0', client=None, key=None):
+    return (client or care.client).post(f'{care.url}/stock/{item_id(care)}/refills', json=dict(
+        quantity=str(quantity), low_stock_threshold=str(threshold), idempotency_key=str(key or uuid4())))
+
+
+def stock(care, client=None):
+    return ok((client or care.client).get(f'{care.url}/stock'))['items'][0]
+
+
 def dose_rows(care):
     with Session(care.engine) as db:
         return {d.id: (d.status, d.scheduled_at, d.quantity, d.prescription_item_id)
@@ -124,6 +139,7 @@ def valid_bodies(medicine_id):
         '/alert-preferences': dict(timezone='UTC'),
         '/digests': {}, '/privacy/exports': {}, '/summaries': {}, '/summaries/{summary_id}/shares': {},
         '/checkins': dict(response='x'),
+        '/stock/{prescription_item_id}/refills': dict(quantity='5', idempotency_key=str(uuid4())),
         '/privacy/erasures': dict(confirm_name='Synthetic Patient', understood=True),
         '/circle/invites': dict(email='x@example.com', role='secondary', scopes=['tasks:read'], consent=True),
         '/circle/members/{member_id}': dict(role='secondary', scopes=['tasks:read']),
@@ -217,6 +233,55 @@ def test_confirmed_prescription_flows_through_doses_to_every_adherence_figure(ca
     assert (after['eligible'], after['missed'], after['unconfirmed'], after['adherence_percent']) == (4, 1, 0, '50.0')
     # A caregiver without medicine access sees the same totals but no medicine names.
     assert dashboard(care, helper)['taken'] == 2 and dashboard(care, helper)['by_medicine'] is None
+
+
+def test_stock_follows_the_same_answers_as_the_adherence_figures(care, accounts):
+    helper, _, _ = join(care.circle, accounts, 'Helper', ['adherence:read', 'adherence:write', 'alerts:read'])
+    on_time, late, skipped, unanswered = past_doses(care, 0.2, 2, 3, 4)
+    ok(refill(care, 5, threshold=3))
+    assert helper.get(f'{care.url}/stock').status_code == 403  # may answer doses, may not see medicines
+    key = uuid4()
+    for _ in range(2):  # a retry of the same answer must not use a second tablet
+        ok(answer(care, on_time, 'taken', helper, key))
+    ok(answer(care, skipped, 'skipped'))
+    assert missed_dose_job(care.engine)[0] == 2 and stock(care)['available_quantity'] == '4.000'
+    ok(answer(care, late, 'taken'))  # answered after it was marked missed
+    with Session(care.engine) as db, db.begin():  # the on-time dose's window has now ended too
+        db.get(DoseEvent, on_time).grace_until = utcnow()
+    figures, now = dashboard(care), stock(care)
+    assert figures['taken'] == 2 and (now['available_quantity'], now['is_low_stock']) == ('3.000', True)
+    moves = ok(care.client.get(f'{care.url}/stock/{item_id(care)}/transactions'))['items']
+    assert sorted((m['transaction_type'], m['quantity'], m['dose_event_id']) for m in moves if m['dose_event_id']) == sorted(
+        ('consumption', '1.000', dose) for dose in (on_time, late))
+    assert len(moves) == 3
+    low = lambda who: [a['type'] for a in ok(who.get(f'{care.url}/alerts'))['items'] if a['type'] == 'low_stock']
+    assert low(care.client) == ['low_stock'] and low(helper) == []  # the alert needs medicine access too
+
+
+def test_empty_stock_never_blocks_a_truthful_taken_answer(care):
+    first, second = past_doses(care, 2, 1)
+    ok(refill(care, 1))
+    ok(answer(care, first, 'taken')); ok(answer(care, second, 'taken'))
+    assert dashboard(care)['taken'] == 2 and stock(care)['is_low_stock'] is True
+    with Session(care.engine) as db:  # both answers fall on one day, so there is one alert
+        assert db.scalar(select(func.count()).select_from(Alert).where(Alert.type == 'low_stock')) == 1
+
+
+def test_two_people_answering_one_dose_use_stock_once(care, accounts):
+    helper, _, _ = join(care.circle, accounts, 'Helper', ['adherence:write'])
+    dose, = past_doses(care, 0.2)
+    ok(refill(care, 5))
+    with ThreadPoolExecutor(2) as pool:
+        codes = sorted(r.status_code for r in pool.map(lambda c: answer(care, dose, 'taken', c), (care.client, helper)))
+    assert codes == [200, 409] and stock(care)['available_quantity'] == '4.000'
+
+
+def test_stock_is_erased_with_the_profile(care):
+    dose, = past_doses(care, 0.2)
+    ok(refill(care, 5)); ok(answer(care, dose, 'taken'))
+    removed = ok(care.client.post(f'{care.url}/privacy/erasures', json=dict(
+        confirm_name='Synthetic Patient', understood=True)), 201)['removed_counts']
+    assert (removed['medicine_stocks'], removed['stock_transactions']) == (1, 2)
 
 
 # ---------------------------------------------------------------- 3. revise and stop

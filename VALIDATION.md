@@ -1,3 +1,33 @@
+# Tanjila symptom diary time fix on main — 29 December 2026
+
+Prepared on main at 67653bb, together with the stock check below. No GitHub upload was performed. The start time in the symptom form (CC-13) used to stay at the moment the page opened, so a medicine confirmed after that was not shown as a possible association. The time now follows the clock until the person changes it. This changes one view, one browser test file and one document.
+
+| Check | Result |
+|---|---|
+| Full browser suite, Chromium | **14 passed**; 13 on main plus 1 new case, which fails without the fix |
+| TypeScript / Vite production build | Passed |
+| Full backend suite, MySQL 8.4 | 410 passed on main before this fix; no backend application code changed |
+| Documentation links / feature ownership | Passed |
+
+These checks ran on Linux with Python 3.12 and Node 22. The browser suite was run in two parts. The hosted GitHub Actions result must be checked after Tanjila pushes.
+
+---
+
+# Tanjila Sprint 4 stock check on main — 29 December 2026
+
+Prepared on main at 67653bb (after Saif's CC-15 fixes and Tasin's CC-11). No GitHub upload was performed. This follow-up adds 4 integration cases for stock and adds the refill route to the patient-isolation test. It changes tests and documents only.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4 | **414 passed**, no skips; 410 on main plus 4 new cases |
+| Full browser suite and production build | Not rerun here; [GitHub Actions on 67653bb](https://github.com/sandipkumarpaul/carecircle_for_elderlies/actions/runs/52555850426) passed 13 browser tests and the build, and no application code changed |
+| Alembic model/schema comparison | No differences; single head 0016_tasin |
+| Documentation links / feature ownership | Passed |
+
+CC-11 and CC-17 work through the API but have no screen. Open findings are listed in [Tanjila Sprint 4](docs/tanjila-sprint-4.md). The hosted GitHub Actions result must be checked after Tanjila pushes.
+
+---
+
 # Tanjila Sprint 4 follow-up on main — 29 December 2026
 
 Prepared on main at 58f71bb (after Saif's CC-09 and CC-15 and Tasin's CC-17). No GitHub upload was performed. This follow-up adds 6 integration cases for the doctor summary, share links and daily check-in and extends the patient-isolation tests. It changes tests and documents only.

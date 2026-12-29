@@ -21,12 +21,12 @@ Whole-team Sprint 1, Sandip and Tanjila Sprint 2, Saif's CC-14, and Tanjila and 
 | Saif CC-14 | Appointments with checklist, completion prompt and cancellation |
 | Saif CC-10 | Adherence analytics and weekly digest with one shared denominator |
 | Tanjila Sprint 4 | Cross-feature integration tests for the required scenarios, and the faults they found fixed |
-| Schema | One additive chain ending at 0015_tasin |
+| Schema | One additive chain ending at 0016_tasin |
 | Existing medicine records | Preserved; manual or daily refresh generates future doses without replaying elapsed times |
 | Saif CC-09 | Experimental adherence risk score trained on synthetic data, with an earlier flag for high scores; run with `python -m app.dispatch_risk` |
 | Saif CC-15 | Doctor summary PDF with expiring, revocable share links |
 | Tasin CC-17 | Partial: daily check-in API and missed check-in alert (`python -m app.dispatch_checkins`); no screen or patient reminder yet |
-| Remaining feature | CC-11 refill/stock (Tasin) |
+| Tasin CC-11 | Partial: refill, stock balance, run-out date, history and low-stock alert API; no screen yet, and stock does not follow a revised prescription |
 
 Daily extension requires an operator to schedule `python -m app.refresh_schedules`; the UI also supports manual refresh. No reminder delivery or automatic scheduler installation is included. Medicine fixtures are fictional teaching data. Course records, SRS and individual contribution confirmation remain the team's responsibility.
 
@@ -40,4 +40,4 @@ See [Sandip Sprint 3](sandip-sprint-3.md). SOS emails are sent by the operator c
 
 See [Sandip Sprint 4](sandip-sprint-4.md) for CC-19 and CC-20, added 25 December 2026 on top of Tasin's CC-08. Due-task alerts and export cleanup run through `python -m app.run_care_jobs`.
 
-See [Tanjila Sprint 4](tanjila-sprint-4.md) for the integration results, updated 29 December 2026, and the stock check that waits for CC-11.
+See [Tanjila Sprint 4](tanjila-sprint-4.md) for the integration results and open findings, updated 29 December 2026.

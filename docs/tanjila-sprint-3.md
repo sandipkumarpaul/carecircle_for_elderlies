@@ -38,7 +38,7 @@ All paths begin `/api/v1/patients/{patient_id}`.
 
 1. Run `alembic upgrade head` (it should reach `0008_tanjila`), start the app and sign in as the patient.
 2. Under **Symptom diary**, record *Mild headache* (Mild). It appears in Symptom history with its start time and the patient's timezone.
-3. Using the existing medicine workflow, confirm Demo Alpha starting today. Record *Dizziness after breakfast* as Severe. The severe-symptom guidance appears, and the entry shows **Possible association: Demo Alpha … started**.
+3. Using the existing medicine workflow, confirm Demo Alpha starting today. Leave **When did it start?** alone (it follows the clock until you change it) and record *Dizziness after breakfast* as Severe. The severe-symptom guidance appears, and the entry shows **Possible association: Demo Alpha … started**.
 4. Click **Flag as possible side effect**. The entry shows *Flagged: possible side effect* with the not-a-diagnosis wording. Click **Clear flag** to undo it.
 5. Revise the Demo Alpha dose under Prescription version history and record another symptom. It is associated as **dose revised (version 2)**.
 6. Set the association window to 1 day and save. Associations older than one day disappear. Filter history by severity and by dates, then reload to show persistence.
