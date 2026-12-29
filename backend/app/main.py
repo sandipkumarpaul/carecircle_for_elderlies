@@ -22,6 +22,7 @@ from app.controllers.privacy import router as privacy_router
 from app.controllers.risk import router as risk_router
 from app.controllers.summaries import router as summaries_router, public_router as shares_public_router
 from app.controllers.dependencies import audit_access
+from app.controllers.stock import router as stock_router
 
 app = FastAPI(title="CareCircle API", version="0.1.0", docs_url="/api/docs",
               redoc_url=None, openapi_url="/api/openapi.json")
@@ -33,7 +34,7 @@ app.include_router(shares_public_router)
 # CC-20: every patient-data router records who viewed or changed what (never the data itself).
 for patient_data_router in (
         medicine_router, vitals_router, doses_router, alerts_router, ocr_router, appointments_router,
-        symptoms_router, emergency_router, adherence_router, analytics_router, tasks_router, checkins_router, risk_router, summaries_router):
+        symptoms_router, emergency_router, adherence_router, analytics_router, tasks_router, checkins_router, risk_router, summaries_router, stock_router):
     app.include_router(patient_data_router, dependencies=[Depends(audit_access)])
 
 

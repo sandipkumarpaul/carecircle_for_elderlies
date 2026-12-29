@@ -17,6 +17,7 @@ from app.schemas.contracts import RecordAdherenceCommand
 
 MAX_SNOOZES = 2
 SNOOZE_MINUTES = 10
+
 # Unanswered doses older than this are no longer shown as due reminders.
 DUE_LOOKBACK = timedelta(hours=24)
 
@@ -24,13 +25,7 @@ DUE_LOOKBACK = timedelta(hours=24)
 class AdherenceService:
 
     def due_doses(self, session: Session, patient_id: str, now) -> list[dict]:
-        """Unanswered doses whose time has come: the in-app due reminder list.
-
-        A snoozed dose is listed with state "snoozed" until its snooze ends.
-        A dose past its grace window stays confirmable (late confirmation
-        is preserved) and is listed with state "overdue", also after the
-        missed-dose job (CC-08) has marked it missed.
-        """
+        """Return unanswered doses whose scheduled time has arrived."""
 
         now = now.astimezone(timezone.utc)
 
@@ -54,10 +49,13 @@ class AdherenceService:
         items = []
 
         for event, item, medicine in rows:
+
             if event.snoozed_until and event.snoozed_until > now:
                 state = "snoozed"
+
             elif now >= event.grace_until:
                 state = "overdue"
+
             else:
                 state = "due"
 
@@ -123,11 +121,11 @@ class AdherenceService:
                 AdherenceRecord.idempotency_key
                 == str(command.idempotency_key)
             )
-            # Locking read sees a retry committed by a concurrent request.
             .with_for_update()
         )
 
         if previous:
+
             same_request = (
                 previous.patient_id == str(command.patient_id)
                 and previous.dose_event_id == str(command.dose_event_id)
@@ -205,9 +203,12 @@ class AdherenceService:
             # The dose remains pending after snoozing.
             return UUID(record.id)
 
-        # All other actions require an unanswered dose. A missed dose still
-        # accepts a late taken or skipped answer; its missed log is kept.
-        late_answer = event.status == "missed" and command.action != "missed"
+        # All other actions require an unanswered dose.
+        # A missed dose still accepts a late taken or skipped answer.
+        late_answer = (
+            event.status == "missed"
+            and command.action != "missed"
+        )
 
         if event.status != "pending" and not late_answer:
             raise HTTPException(
@@ -227,15 +228,22 @@ class AdherenceService:
             event.status = "missed"
 
         elif command.action == "taken":
+
             event.status = "taken"
 
         elif command.action == "skipped":
+
             event.status = "skipped"
 
         event.snoozed_until = None
 
         if late_answer:
-            self.close_missed_alert(session, event, command.actor_user_id, now)
+            self.close_missed_alert(
+                session,
+                event,
+                command.actor_user_id,
+                now,
+            )
 
         # Save the adherence action.
         record = AdherenceRecord(
@@ -271,10 +279,28 @@ class AdherenceService:
 
         session.flush()
 
+        # CC-11: Deduct stock only when the dose is marked as taken.
+        # This uses the same database transaction as adherence recording.
+        if command.action == "taken":
+
+            from app.services.stock import stock_service
+
+            stock_service.record_consumption(
+                session,
+                event,
+                occurred_at,
+            )
+
         return UUID(record.id)
 
-    def close_missed_alert(self, session: Session, event, actor_user_id, now):
-        """The dose now has an answer, so stop alerting the circle about it."""
+    def close_missed_alert(
+        self,
+        session: Session,
+        event,
+        actor_user_id,
+        now,
+    ):
+        """Stop missed-dose alerts after the dose receives an answer."""
 
         alerts = session.scalars(
             select(Alert).where(
@@ -286,6 +312,7 @@ class AdherenceService:
         ).all()
 
         for alert in alerts:
+
             alert.status = "resolved"
             alert.resolved_by = str(actor_user_id)
             alert.resolved_at = now

@@ -11,6 +11,7 @@ from app.models.tasks import FamilyTask
 from app.models.risk_summaries import RiskPrediction, SummarySnapshot, ShareLink, ShareAccessLog
 from app.models.privacy import PrivacyExport, ErasureReceipt
 from app.models.checkins import DailyCheckin
+from app.models.stock import MedicineStock, StockTransaction
 
 
-__all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent', 'Appointment', 'Symptom', 'SymptomSettings', 'EmergencyProfile', 'EmergencyContact', 'SosEvent', 'SosContactEmail', 'AdherenceRecord', 'DigestRun', 'DigestDelivery', 'FamilyTask', 'PrivacyExport', 'ErasureReceipt', 'RiskPrediction', 'SummarySnapshot', 'ShareLink', 'ShareAccessLog' , 'DailyCheckin']
+__all__ = ['Base', 'User', 'AuthSession', 'Patient', 'Membership', 'Invite', 'AuditEvent', 'Alert', 'AlertRecipient', 'Delivery', 'RateBucket', 'DoseEvent', 'Appointment', 'Symptom', 'SymptomSettings', 'EmergencyProfile', 'EmergencyContact', 'SosEvent', 'SosContactEmail', 'AdherenceRecord', 'DigestRun', 'DigestDelivery', 'FamilyTask', 'PrivacyExport', 'ErasureReceipt', 'RiskPrediction', 'SummarySnapshot', 'ShareLink', 'ShareAccessLog' , 'DailyCheckin' , 'MedicineStock', 'StockTransaction']
