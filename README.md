@@ -4,6 +4,15 @@ A web application for coordinating medication adherence and family caregiving.
 
 **BRAC University · CSE470 · Fall 2026 · Group 7 · Section 10**
 
+## Team members
+
+| Name | Student ID |
+|---|---|
+| A K M Moinuddin Tasin | 22201256 |
+| Tanjila Afsari Rubina | 24241310 |
+| Sandip Kumar Paul | 24241311 |
+| Md Shahriar Saif | 22299360 |
+
 ## Current implementation
 
 This folder includes **Tanjila Sprint 4: integration and testing** (see [Tanjila Sprint 4](docs/tanjila-sprint-4.md)), **Sandip Sprint 4: CC-19 family tasks and CC-20 privacy controls** (see [Sandip Sprint 4](docs/sandip-sprint-4.md)), **Sandip Sprint 3: CC-16 SOS and health card** (see [Sandip Sprint 3](docs/sandip-sprint-3.md)), **Tanjila Sprint 3: CC-13 symptom diary** (see [Tanjila Sprint 3](docs/tanjila-sprint-3.md)) and **Tanjila Sprint 2: CC-02 printed prescription OCR and CC-05 prescription revisions/history**, in addition to whole-team Sprint 1 and Sandip's CC-18. Follow [Tanjila Sprint 2 setup and demonstration](docs/tanjila-sprint-2.md). OCR requires a separately installed Tesseract 5 executable with English language data; Pillow is included in the Python lock file. `backend/data/prescription-demo.png` is a synthetic demonstration image.
