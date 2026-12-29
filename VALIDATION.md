@@ -1,3 +1,19 @@
+# Tanjila Sprint 4 follow-up on main — 29 December 2026
+
+Prepared on main at 58f71bb (after Saif's CC-09 and CC-15 and Tasin's CC-17). No GitHub upload was performed. This follow-up adds 6 integration cases for the doctor summary, share links and daily check-in and extends the patient-isolation tests. It changes tests and documents only.
+
+| Check | Result |
+|---|---|
+| Full backend suite, MySQL 8.4 | **394 passed**, no skips; 388 on main plus 6 new cases. Run as parts against separate test databases |
+| Full browser suite, Chromium | **13 passed** |
+| TypeScript / Vite production build | Passed |
+| Alembic model/schema comparison | No differences; single head 0015_tasin |
+| Documentation links / feature ownership | Passed |
+
+These checks ran on Linux with Python 3.12 and Node 22. Stock (CC-11) is not in the repository. Open findings are listed in [Tanjila Sprint 4](docs/tanjila-sprint-4.md). The hosted GitHub Actions result must be checked after Tanjila pushes.
+
+---
+
 # Tanjila Sprint 4 on main — 27 December 2026
 
 Prepared on main at f214eca (after Sandip's CC-19 and CC-20). No GitHub upload was performed. This increment adds cross-feature integration tests and fixes three faults in the missed-dose flow. It has no migration.

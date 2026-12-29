@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import dispatch_digest, dispatch_sos
+from app import dispatch_checkins, dispatch_digest, dispatch_sos
 from app.main import app
 from app.models import AdherenceRecord, Alert, Delivery, DoseEvent
 from app.models.identity import utcnow
@@ -85,6 +85,17 @@ def dose_rows(care):
                 for d in db.scalars(select(DoseEvent).where(DoseEvent.patient_id == care.patient['id']))}
 
 
+def open_link(token):
+    """Open a doctor share link as someone who is not signed in."""
+    with TestClient(app) as anonymous:
+        return anonymous.get(f'/api/v1/shares/{token}')
+
+
+def pdf_text(response):
+    assert response.status_code == 200 and response.content.startswith(b'%PDF'), response.text
+    return response.content.decode('latin-1').replace('\\(', '(').replace('\\)', ')')
+
+
 # ---------------------------------------------------------------- 1. patient isolation on every route
 
 def patient_routes():
@@ -111,7 +122,8 @@ def valid_bodies(medicine_id):
         '/emergency-contacts': dict(name='x', email='x@example.com', relationship='Son', consent=True),
         '/emergency-profile': dict(blood_group='O+', conditions='x', share_card_with_contacts=False, escalation_minutes=5),
         '/alert-preferences': dict(timezone='UTC'),
-        '/digests': {}, '/privacy/exports': {},
+        '/digests': {}, '/privacy/exports': {}, '/summaries': {}, '/summaries/{summary_id}/shares': {},
+        '/checkins': dict(response='x'),
         '/privacy/erasures': dict(confirm_name='Synthetic Patient', understood=True),
         '/circle/invites': dict(email='x@example.com', role='secondary', scopes=['tasks:read'], consent=True),
         '/circle/members/{member_id}': dict(role='secondary', scopes=['tasks:read']),
@@ -154,6 +166,8 @@ def test_another_patients_record_ids_do_not_work_under_your_own_profile(care, ac
     task = ok(c.post(f'{url}/tasks', json=dict(title='Private task')), 201)['id']
     symptom = ok(c.post(f'{url}/symptoms', json=dict(description='Private', severity='mild', occurred_at=utcnow().isoformat())), 201)['id']
     export = ok(c.post(f'{url}/privacy/exports', json={}), 201)['id']
+    summary = ok(c.post(f'{url}/summaries', json={}), 201)['id']
+    link = ok(c.post(f'{url}/summaries/{summary}/shares', json={}), 201)
     sos(c, care.patient)
     alert = ok(c.get(f'{url}/alerts'))['items'][0]['id']
     prescription = ok(c.get(f'{url}/prescription-history'))['items'][0]
@@ -165,14 +179,18 @@ def test_another_patients_record_ids_do_not_work_under_your_own_profile(care, ac
         other.post(f'{mine}/doses/{dose}/adherence', json=dict(action='taken', idempotency_key=str(uuid4()))),
         other.post(f'{mine}/tasks/{task}/claim'), other.get(f'{mine}/symptoms/{symptom}'),
         other.post(f'{mine}/alerts/{alert}/acknowledge'), other.get(f'{mine}/privacy/exports/{export}/download'),
+        other.get(f'{mine}/summaries/{summary}/pdf'), other.post(f'{mine}/summaries/{summary}/shares', json={}),
+        other.post(f'{mine}/summaries/{summary}/shares/{link["id"]}/revoke'),
         other.post(f'{mine}/prescriptions/{prescription["prescription_id"]}/stop', json=dict(expected_version_id=care.version, reason='Stop')),
         other.post(f'{mine}/interaction-check', json=dict(items=[item(care.medicines['Demo Alpha'])],
                    replaces_version_id=care.version, change_reason='Change')),
     ]
     assert [r.status_code for r in attempts] == [404] * len(attempts)
     assert dose_rows(care) == before
-    for path in ('doses', 'doses/due', 'prescriptions', 'prescription-history', 'symptoms', 'tasks', 'alerts', 'vitals', 'sos'):
+    for path in ('doses', 'doses/due', 'prescriptions', 'prescription-history', 'symptoms', 'tasks', 'alerts', 'vitals', 'sos',
+                 'summaries', 'risk'):
         assert ok(other.get(f'{mine}/{path}'))['items'] == [], path
+    assert open_link(link['token']).status_code == 200  # the other patient's attempt to withdraw it did nothing
 
 
 # ---------------------------------------------------------------- 2. prescription -> doses -> taken -> analytics
@@ -272,6 +290,22 @@ def test_late_answer_after_the_missed_job_is_kept_with_the_missed_history(care):
     assert missed_dose_job(care.engine, utcnow() + timedelta(hours=2)) == (0, 0)  # nothing left to escalate
 
 
+def test_missed_checkin_alerts_only_permitted_people_once_and_is_erased_with_the_profile(care, accounts):
+    """CC-17 with CC-01 access, the CC-18 alert centre and CC-20 erasure."""
+    helper, _, _ = join(care.circle, accounts, 'Helper', ['alerts:write', 'adherence:read'])
+    blind, _, _ = join(care.circle, accounts, 'NoAdherence', ['alerts:read'])
+    late = utcnow().astimezone(ZoneInfo(care.patient['timezone'])).replace(hour=22)
+    assert [dispatch_checkins.run_once(care.engine, late) for _ in range(2)] == [1, 0]
+    assert [a['type'] for a in ok(helper.get(f'{care.url}/alerts'))['items']] == ['checkin_missed']
+    assert ok(blind.get(f'{care.url}/alerts'))['items'] == [] and blind.get(f'{care.url}/checkins').status_code == 403
+    assert helper.post(f'{care.url}/checkins', json=dict(response='Fine')).status_code == 403  # may read, not answer
+    ok(care.client.post(f'{care.url}/checkins', json=dict(response='Fine')))
+    assert care.client.post(f'{care.url}/checkins', json=dict(response='Again')).status_code == 409
+    assert [c['response'] for c in ok(helper.get(f'{care.url}/checkins'))] == ['Fine']
+    receipt = ok(care.client.post(f'{care.url}/privacy/erasures', json=dict(confirm_name='Synthetic Patient', understood=True)), 201)
+    assert receipt['removed_counts']['daily_checkins'] == 1
+
+
 # ---------------------------------------------------------------- 5. restarts, retries and concurrency
 
 def test_two_missed_dose_jobs_at_once_do_not_duplicate_anything(care):
@@ -333,6 +367,31 @@ def test_revoking_a_caregiver_stops_pending_deliveries_and_later_escalations(car
         assert helper.get(f'{care.url}/{path}').status_code == 404
 
 
+@pytest.mark.parametrize('how', ['revoke', 'narrow', 'withdraw', 'erase'])
+def test_doctor_share_link_ends_with_the_access_behind_it(care, accounts, how):
+    """CC-01 access changes, a CC-15 withdrawal and CC-20 erasure each end a link that was working."""
+    scopes = ['adherence:read', 'symptoms:read', 'summary:read', 'summary:create']
+    maker, _, member = join(care.circle, accounts, 'Maker', scopes)
+    ok(care.client.post(f'{care.url}/symptoms', json=dict(description='Private dizziness', severity='mild', occurred_at=utcnow().isoformat())), 201)
+    summary = ok(maker.post(f'{care.url}/summaries', json={}), 201)
+    share = ok(maker.post(f'{care.url}/summaries/{summary["id"]}/shares', json={}), 201)
+    assert 'Private dizziness' in pdf_text(open_link(share['token']))
+    if how == 'revoke':
+        assert care.client.delete(f'{care.url}/circle/members/{member}').status_code == 204
+    elif how == 'narrow':
+        ok(care.client.patch(f'{care.url}/circle/members/{member}', json=dict(role='secondary', scopes=scopes[1:])))
+    elif how == 'withdraw':  # the patient may withdraw a link that a caregiver made
+        ok(care.client.post(f'{care.url}/summaries/{summary["id"]}/shares/{share["id"]}/revoke'))
+    else:
+        ok(care.client.post(f'{care.url}/privacy/erasures', json=dict(confirm_name='Synthetic Patient', understood=True)), 201)
+    refused = open_link(share['token'])
+    assert refused.status_code == (404 if how == 'erase' else 410)
+    assert b'%PDF' not in refused.content and 'dizziness' not in refused.text
+    if how != 'erase':
+        log = ok(care.client.get(f'{care.url}/audit?limit=100'))['items']
+        assert [e['action'] for e in log].count('summaries.shared_view_downloaded') == 1  # only the view that was served
+
+
 # ---------------------------------------------------------------- 7. the same period gives the same figures everywhere
 
 def test_dashboard_digest_email_and_export_agree_and_stay_in_scope(care, accounts):
@@ -367,6 +426,34 @@ def test_dashboard_digest_email_and_export_agree_and_stay_in_scope(care, account
     assert 'Demo Alpha' in str(full['sections'])
     assert 'Demo Alpha' not in str(limited) and 'prescriptions' in limited['not_included']
     assert reader.post(f'{care.url}/privacy/exports', json={}).status_code == 403
+
+
+def test_doctor_summary_agrees_with_the_other_features_and_stays_in_scope(care, accounts):
+    late, skipped, _ = past_doses(care, 2, 3, 4)
+    missed_dose_job(care.engine)
+    ok(answer(care, late, 'taken')); ok(answer(care, skipped, 'skipped'))
+    revise(care, quantity_per_dose='2')
+    symptom = ok(care.client.post(f'{care.url}/symptoms', json=dict(description='Dizzy', severity='mild', occurred_at=utcnow().isoformat())), 201)
+    ok(care.client.put(f'{care.url}/symptoms/{symptom["id"]}/association', json=dict(related_item_id=symptom['possible_associations'][0]['item_id'])))
+    figures = dashboard(care)
+    assert [figures[f] for f in ('eligible', 'taken', 'on_time', 'skipped', 'missed')] == [3, 1, 0, 1, 1]
+    adherence = 'Doses due: 3. Taken: 1 (33.3%). Taken on time: 0 (0.0%). Skipped: 1. Missed: 1. Not yet confirmed: 0.'
+    assert (figures['adherence_percent'], figures['on_time_percent']) == ('33.3', '0.0')
+
+    tomorrow = utcnow().astimezone(ZoneInfo(care.patient['timezone'])).date() + timedelta(days=1)
+    period = dict(period_start=(tomorrow - timedelta(days=7)).isoformat(), period_end=tomorrow.isoformat())  # the dashboard's default
+    limited, _, _ = join(care.circle, accounts, 'Limited', ['adherence:read', 'summary:read', 'summary:create'])
+
+    def shared_pdf(client):
+        summary = ok(client.post(f'{care.url}/summaries', json=period), 201)
+        token = ok(client.post(f'{care.url}/summaries/{summary["id"]}/shares', json={}), 201)['token']
+        return re.sub(r"\) Tj .*?\(", ' ', re.sub(r"\) Tj T\* .*?\(", ' ', pdf_text(open_link(token)), flags=re.S), flags=re.S)
+    full, narrow = shared_pdf(care.client), shared_pdf(limited)
+    for text in (full, narrow):
+        assert all(part in text for part in adherence.split('. ')), text
+    assert '2 tablet' in full and '1 tablet' not in full  # the revised dose, as on the health card
+    assert 'possible link to Demo Alpha' in full and 'not a diagnosis' in full
+    assert 'Demo Alpha' not in narrow and 'Dizzy' not in narrow and 'Not included in this summary' in narrow
 
 
 # ---------------------------------------------------------------- operator commands

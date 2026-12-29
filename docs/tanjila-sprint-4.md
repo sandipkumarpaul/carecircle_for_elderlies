@@ -2,9 +2,11 @@
 
 Built on main at f214eca (after Sandip's CC-19 and CC-20). The [sprint plan](sprints.md) gives Tanjila integration and testing in Sprint 4, not a new feature; all five of her assessed features (CC-02, CC-03, CC-04, CC-05, CC-13) were finished in Sprints 1–3. There is no new migration, table, route or package. Sprint 4 deadline: 28 December 2026.
 
+Updated on 29 December 2026 at main 58f71bb, after Saif's CC-09 and CC-15 and Tasin's CC-17 were merged. The doctor summary, share-link and daily check-in checks are now included. Stock is still missing.
+
 ## What was added
 
-- `backend/tests/test_tanjila_s4_integration_mysql.py`: 12 tests on real MySQL that follow one patient's data through several features.
+- `backend/tests/test_tanjila_s4_integration_mysql.py`: 18 tests on real MySQL that follow one patient's data through several features.
 - `frontend/tests/integration.spec.ts`: one browser test with a patient and a caregiver, from confirming a medicine to a missed dose, a late answer, analytics and revocation. `backend/tests/browser_integration.py` is its test-only helper.
 - Fixes for three faults these tests found, listed below.
 
@@ -15,16 +17,16 @@ The seven scenarios come from [features](features.md).
 | Scenario | Result | How it is tested |
 |---|---|---|
 | 1. Patient isolation on every route | Passed | The test reads the list of patient routes from the running app, so later routes are included automatically. An outsider, a revoked caregiver and an anonymous user try every one. A second patient also tries the first patient's record IDs under their own profile. |
-| 2. Prescription, future doses, taken, stock and analytics agree | Passed except stock | Doses are answered on time, late, skipped and not at all, then compared with the dashboard. **Stock (CC-11) is not built yet.** |
+| 2. Prescription, future doses, taken, stock and analytics agree | Passed except stock | Doses are answered on time, late, skipped and not at all, then compared with the dashboard. **Stock (CC-11) was not in the repository on 29 December.** |
 | 3. Revise or stop a prescription | Passed | Only future pending doses are cancelled; history and adherence figures stay the same. The symptom diary, health card and alert centre all show the change. |
 | 4. Missed dose, one alert, escalation, acknowledgement | Passed after fixes | Repeated runs create one alert. Acknowledging cancels everything still waiting. |
 | 5. Restart, retry and concurrent requests | Passed after fixes | Two missed-dose jobs at once, a job during a confirmation, and repeated SOS presses with two email senders. |
-| 6. Revoked membership or share link fails at once | Passed for membership after fixes | Access, waiting notifications, later escalations and claimed tasks all end. **Doctor share links (CC-15) are not built yet.** |
-| 7. Summary uses the same period and denominator as the dashboard, in scope | Passed for existing outputs | Dashboard, weekly digest, digest email and privacy export give the same figures, without medicine names for people who may not see them. **The doctor summary PDF (CC-15) is not built yet.** |
+| 6. Revoked membership or share link fails at once | Passed after fixes | Access, waiting notifications, later escalations and claimed tasks all end. A doctor share link stops when its maker is revoked, when their access is narrowed, when the patient withdraws it and when the profile is erased. See the first open item for what happens if the maker is invited again. |
+| 7. Summary uses the same period and denominator as the dashboard, in scope | Passed | Dashboard, weekly digest, digest email, privacy export and doctor summary PDF use the same counts, without medicine names for people who may not see them. The PDF also shows a late answer, a revised dose and a flagged symptom correctly. |
 
 ## Faults found and fixed
 
-All three are where Tasin's missed-dose job (CC-08) meets other features. His unit tests use mock objects, so they could not show them. His tests are unchanged and still pass.
+All three are where Tasin's missed-dose job (CC-08) meets other features. The CC-08 unit tests use mock objects, so they could not show them. Those tests are unchanged and still pass.
 
 | Fault | Effect | Fix |
 |---|---|---|
@@ -48,7 +50,18 @@ All three are where Tasin's missed-dose job (CC-08) meets other features. His un
 
 ## Limits and open items
 
-- CC-09, CC-11, CC-15 and CC-17 were not in main on 27 December 2026. When they are merged, scenarios 2, 6 and 7 need their stock, share-link and summary checks.
+Found on 29 December in features that belong to other members. They were reported to their owners and not changed here.
+
+| Feature | Finding |
+|---|---|
+| CC-15 (Saif) | A share link works again if its maker is removed and later invited back with the same access. The screen says removing the maker stops the link. |
+| CC-15 (Saif) | A medicine whose end date has passed is still listed under "Current medicines" in the PDF. The health card (CC-16) leaves it out. |
+| CC-15 (Saif) | With more than 60 symptoms in the period, the PDF keeps the oldest 60 and drops the newest without saying so. |
+| CC-11 (Tasin) | No stock table, route or screen on any branch, so the stock part of scenario 2 cannot be tested. |
+| CC-17 (Tasin) | The check-in, its permissions, the single alert and erasure work. It has no screen and no reminder to the patient before the caregiver alert. A check-in of only spaces is accepted, a late check-in leaves the alert open, a day is skipped if the job does not run between 21:00 and midnight, and check-ins are missing from the privacy export. |
+
+Other limits:
+
 - The contract describes staged escalation: remind the patient at the 30-minute deadline, alert the primary caregiver 10 minutes later and secondary caregivers after 10 more. CC-08 alerts everyone permitted at once and repeats every hour. This was left for Tasin to decide.
 - The missed-dose job runs once per command. It has no `--watch` option and nothing starts it automatically.
 - Tests use synthetic accounts and medicines only. They do not measure load, clinical accuracy or real email delivery.
